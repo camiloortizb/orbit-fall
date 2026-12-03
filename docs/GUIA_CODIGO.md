@@ -40,7 +40,7 @@ flowchart LR
   R --> TAU["<b>tau/</b><br/>framework de tests (solo headers)"]
   R --> ASSETS["<b>assets/</b><br/>rutas relativas: assets/..."]
   R --> DOCS["<b>docs/</b><br/>GUIA_CODIGO.md<br/>diagramas/ · capturas/"]
-  R --> RAIZ["<b>en la raíz</b><br/>orbit_fall.cbp · tests.cbp<br/>README_GITHUB.md · README.md (diseño)<br/>COMPILAR.md · .gitignore"]
+  R --> RAIZ["<b>en la raíz</b><br/>orbit_fall.cbp · tests.cbp<br/>README.md · LICENSE<br/>COMPILAR.md · .gitignore"]
 
   SRC --> MAIN["<b>main.cpp</b><br/>solo cablea Vista + Modelo + Game"]
   SRC --> CTRL["<b>controller/</b> · CONTROLADOR<br/>Game.h/.cpp · Entrada.h"]
@@ -694,7 +694,7 @@ Los tres están en `.gitignore`.
 2. `AudioManager.h`: valor nuevo en `enum class Sfx` (antes de `Cantidad`), y un valor en `VOLUMEN_SFX` y en `INTERVALO_MINIMO` (en el mismo orden).
 3. `Rutas.h`: agregar la ruta al array `SFX` en el mismo orden del enum.
 4. Un evento nuevo si lo dispara el Modelo: `TipoEvento` en `Tipos.h`, `emitir(...)` en el Modelo, y un `case` en `Game::reenviarEventos` que llame a un `Vista::alAlgo()`.
-5. Actualizar el cuadro de volúmenes del `README.md`.
+5. Actualizar el cuadro de volúmenes de `docs/DISENO.md`.
 
 ---
 

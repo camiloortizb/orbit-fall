@@ -1,232 +1,175 @@
 # Orbit Fall
 
-Juego final de Programación 2: C++ con SFML 3, Box2D y el patrón MVC.
+**Shooter espacial arcade en C++17 con SFML 3, Box2D y arquitectura MVC.**
+Proyecto final de Programación 2, hecho por **Camilo Ortiz Bagalá**.
 
-## Concepto
+El documento de diseño del juego (concepto, audio, volúmenes, IA, tablas de dificultad) está en [docs/DISENO.md](docs/DISENO.md).
 
-- Un viaje espacial: manejás una nave que avanza por el espacio.
-- Una guerra espacial: te cruzás con enemigos y los derribás a los tiros.
-- Sectores: a medida que sumás puntos pasás de sector y el juego se pone más difícil.
+![Menú de Orbit Fall](docs/capturas/menu.png)
 
-## Esqueleto MVC (se reutiliza del Rebote)
+## De qué se trata
 
-### Modelo
-- Sin SFML ni iostream.
-- Guarda los datos y las reglas del juego.
-- Se prueba con tests de Tau, sin abrir ventana.
+Pilotás una nave por tres sectores del espacio, sobre fondos reales de la NASA. Los enemigos entran en oleadas desde todos los lados: los básicos zigzaguean y ametrallan, los élite orbitan y esquivan tus balas, y los jefes embisten e invocan refuerzos. Tu nave evoluciona sola con el puntaje (láser → doble → plasma + misil teledirigido), juntás pickups, encadenás combos y, si llegás al final del sector 3, ganás.
 
-### Vista
-- Es la única clase que usa SFML.
-- Dibuja a partir de números que le pasa el Controlador, sin conocer los objetos del Modelo.
-- Lee el teclado y lo devuelve en un struct `Entrada`.
+![Jugando en el sector 1](docs/capturas/juego.png)
 
-### Controlador
-- Tiene el bucle principal.
-- Mide `dt` con `std::chrono`, con un tope de 0.05 s.
-- Traduce la `Entrada` en órdenes al Modelo y le pasa los números a la Vista.
+![Nave 3 con plasma, sector 3](docs/capturas/nave3_plasma_misil.png)
 
-### Entrada (struct sin SFML)
-- `izquierda`: girar o mover a la izquierda (flecha izquierda o A).
-- `derecha`: girar o mover a la derecha (flecha derecha o D).
-- `acelerar`: impulsar la nave hacia adelante.
-- `disparar`: disparar el arma actual.
-- `pausa`: con la tecla P pausás el juego y se abre el menú.
-- `salir`: con Escape aparece una pantalla de confirmación, y si confirmás se guarda la partida antes de cerrar.
+## Características
 
-### main
-- Solo crea las piezas y las conecta.
+- 3 sectores con dificultad progresiva (cantidad de enemigos, cadencia de tiro y tope en pantalla por sector).
+- Mapa más grande que la pantalla, **sin envoltura**: la cámara sigue a la nave, no sale del mapa y el fondo se mueve con parallax.
+- Controles arcade: la nave va directo hacia donde apretás y la nariz sigue al mouse con puntería suave.
+- 3 tipos de enemigo con IA de máquinas de estados: **básico** (zigzag y ametralla), **élite** (orbita, esquiva balas, ráfagas) y **jefe** (3 fases, embestida, invoca básicos). Todos apuntan con anticipación.
+- 3 naves que evolucionan por puntaje, cada una con más velocidad, cadencia y casco, y 3 armas (láser, doble, plasma) más un **misil teledirigido**.
+- Pickups (casco, combustible, escudo, arma), **combo x2/x3/x4**, dash, combustible, escudo que se recarga.
+- Sensación de juego: sacudón de cámara, destello al golpear, retroceso, invulnerabilidad corta al perder una vida.
+- Pantallas de menú, pausa (también automática si la ventana pierde el foco), confirmación de salida, game over y **victoria**.
+- Partida guardada (`partida_guardada.txt`) y récord (`record.txt`) en archivos de texto.
+- HUD neón con minimapa/radar, marcos 9-slice del Kenney UI Pack, fuentes Orbitron y Share Tech Mono.
+- Música por sector y efectos de sonido (todo CC0).
+- 75 tests automáticos con Tau, incluyendo pruebas de estrés y sesiones largas simuladas.
 
-## Entidades de la primera versión
-
-- **Nave 1 (inicial)**: la nave simple con la que arrancás, que se mueve y dispara.
-- **Nave 2 (primera evolución)**: se desbloquea al juntar cierta cantidad de puntos (umbral: X = 400 puntos).
-- **Nave 3 (segunda evolución)**: se desbloquea al juntar una cantidad de puntos determinada y haber matado a cierta cantidad de enemigos (umbrales: Y = 1500 puntos y Z = 60 enemigos).
-- **Balas**: las que dispara la nave. También mejoran:
-  - Al juntar cierta cantidad de puntos, las balas pasan a ser mejores (cada nave trae su arma: láser → doble → plasma; el pickup de arma da 10 s del arma siguiente).
-  - Cuando cambiás o evolucionás a una nave nueva, las balas mejoran junto con esa evolución.
-- **Enemigos**: aparecen y se cruzan con la nave. Hay tres niveles:
-  - **Enemigo básico**: el común, que aparece todo el tiempo.
-  - **Nave jefe**: una versión mejorada del enemigo básico que aparece cada cierta cantidad de puntos (cada 500 puntos). Tiene un poder parecido a la Nave 2 del jugador.
-  - **Tercer enemigo**: equivale a la Nave 3 del jugador (aparece desde el sector 2).
-- **Puntos**: el contador del jugador. Cada enemigo da una cantidad distinta:
-  - Enemigo básico: pocos puntos.
-  - Nave jefe: más puntos que un enemigo básico.
-  - Tercer enemigo: la mayor cantidad de puntos (básico 10, jefe 80, élite 100; el combo multiplica hasta x4).
-
-## Mecánica central
-
-1. Disparás con la nave.
-2. Te cruzás con enemigos: si una bala les pega, se destruyen.
-3. Cada enemigo destruido suma puntos, y los jefes dan más que las naves enemigas comunes.
-4. Al llegar a cierta cantidad de puntos cambiás de arma (por ejemplo, de cañón simple a cañón doble).
-
-## Animaciones
-
-1. **Transición de sector**: al pasar de sector o nivel, el fondo cambia con una transición (fundido o desplazamiento) en vez de un corte seco.
-2. **Giro**: al doblar a la izquierda o a la derecha, la nave se inclina o rota suavemente hacia ese lado.
-3. **Disparo**: cada disparo muestra un fogonazo en la punta del cañón y un leve retroceso de la nave.
-4. **Explosión**: cuando se destruye un enemigo, o la nave del jugador, aparece una explosión que se expande y se desvanece.
-5. **Aceleración**: la llama del motor crece y brilla más cuanto mayor es la velocidad de la nave.
-6. **Reposo (idle)**: con la nave quieta, la llama del motor late suave y la nave flota apenas, para que no quede congelada.
-
-### Transiciones de fondo
-
-- **Fondos**: son imágenes reales de la NASA de distinto tamaño, así que cada una se escala para cubrir toda la ventana sin deformarse (escala = el mayor entre ancho de ventana / ancho de imagen y alto de ventana / alto de imagen, centrada).
-- **Crossfade al cambiar de sector**: se dibuja el fondo nuevo abajo y el viejo encima como un `sf::Sprite` semitransparente; con un `sf::Clock` se interpola el alpha del fondo viejo de 255 a 0 en 0.5 segundos (`setColor(sf::Color(255, 255, 255, alpha))`). Al llegar a 0, el nuevo pasa a ser el fondo actual.
-- **Opcional, más cinematográfico**: un fundido a negro de 0.25 segundos en el medio de la transición (un rectángulo negro encima cuyo alpha sube y baja), y el cambio de fondo se hace cuando la pantalla está a oscuras.
-
-## Audio
-
-Los archivos van en `assets/audio/`, con dos subcarpetas: `sfx/` para los efectos cortos y `music/` para la música. Formato recomendado: OGG o WAV. Evitar Mixkit para música (su licencia no permite usarla en videojuegos).
-
-### SFX cortos (`assets/audio/sfx/`)
-
-1. **Disparo de bala**: `disparo.ogg`. Bajar de Freesound (filtro CC0) u OpenGameArt.
-2. **Explosión de enemigo**: `explosion_enemigo.ogg`. Freesound (CC0) u OpenGameArt.
-3. **Explosión de la nave del jugador**: `explosion_jugador.ogg`, más grave y larga que la del enemigo. Freesound (CC0) u OpenGameArt.
-4. **Aceleración del motor**: `motor.ogg`, loop corto (o one-shot). Freesound (CC0) u OpenGameArt.
-5. **Botón de menú (click)**: `click.ogg`. Freesound (CC0) u OpenGameArt.
-6. **Pausa / despausa**: `pausa.ogg`. Freesound (CC0) u OpenGameArt.
-7. **Disparo enemigo**: `disparo_enemigo.ogg`, más grave y corto que el tuyo (laser6.ogg del pack "Space Sound Effects", CC0). Suena como mucho cada 0,12 s para que muchos enemigos no lo saturen.
-
-### Música (`assets/audio/music/`)
-
-1. **Loop por sector**: uno distinto para cada uno de los tres niveles: `sector1.ogg`, `sector2.ogg`, `sector3.ogg`. Bajar de OpenGameArt o Pixabay Music.
-2. **Menú principal**: `menu.ogg`. OpenGameArt o Pixabay Music.
-3. **Game over**: `game_over.ogg`. OpenGameArt o Pixabay Music.
-
-### Cómo se carga en SFML
-
-- Los SFX se cargan una vez en un `sf::SoundBuffer` cada uno y se reproducen con `sf::Sound`. Se usa un `sf::Sound` por canal (disparo, explosiones, motor, interfaz) para que no se pisen: si todos compartieran uno solo, cada `play()` cortaría al anterior.
-- El motor usa su `sf::Sound` en loop, con el volumen atado a la aceleración.
-- La música se reproduce con `sf::Music`, que la lee de a partes desde el archivo (streaming) y se pone en loop; al cambiar de sector se cambia el archivo.
-- Como en el resto del MVC, el audio vive en la Vista: el Modelo no sabe de sonidos, solo avisa eventos (disparo, explosión, cambio de sector).
-
-### Volúmenes
-
-Niveles relativos de 0.0 a 1.0 para cada sonido del set mínimo:
-
-| Sonido | Archivo | Volumen |
-|---|---|---|
-| Disparo | `sfx/disparo.ogg` | 0.6 |
-| Explosión de enemigo | `sfx/explosion_enemigo.ogg` | 0.7 |
-| Explosión de la nave | `sfx/explosion_jugador.ogg` | 0.8 |
-| Motor | `sfx/motor.wav` | 0.5 |
-| Click de menú | `sfx/click.ogg` | 0.4 |
-| Pausa / despausa | `sfx/pausa.ogg` | 0.4 |
-| Disparo enemigo | `sfx/disparo_enemigo.ogg` | 0.45 |
-| Loop sector 1 | `music/sector1.mp3` | 0.3 |
-| Loop sector 2 | `music/sector2.ogg` | 0.3 |
-| Loop sector 3 | `music/sector3.ogg` | 0.35 |
-| Menú principal | `music/menu.ogg` | 0.25 |
-| Game over | `music/game_over.mp3` | 0.3 |
-
-- En SFML se aplican con `sf::Sound::setVolume` y `sf::Music::setVolume`. Ojo: esas funciones esperan un valor de 0 a 100, así que se multiplica por 100 (por ejemplo, 0.6 pasa a `setVolume(60.f)`).
-- Se recomienda un volumen maestro global (también de 0.0 a 1.0) que multiplique a todos: `sonido.setVolume(100.f * volumenMaestro * 0.6f)`. Así se sube o baja todo el juego desde un solo lugar (por ejemplo, desde un menú de opciones).
-
-## Notas y vueltas de tuerca
-
-- 
+![Victoria](docs/capturas/victoria.png)
 
 ## Controles
 
-- **WASD o flechas**: mover la nave en esa dirección (acelera y frena suave, se inclina al ir de costado).
-- **Mouse**: apuntar (la nave mira al puntero). Si no se usa el mouse por unos segundos, la nave mira hacia donde se mueve, así se puede jugar solo con teclado.
-- **Clic izquierdo o Espacio**: disparar (mantener apretado = ráfaga).
-- **Shift**: dash (impulso corto, gasta combustible, tiene recarga; la barra "DASH" del HUD avisa cuándo está listo).
-- **P**: pausa. **Escape**: pregunta si salir (Enter/S guarda y sale, N/Escape sigue).
-- Menú: **Enter** juega, **C** continúa la partida guardada (si hay), **Escape** cierra. Game over: **R/Enter** de nuevo.
+| Acción | Teclado / mouse |
+|---|---|
+| Mover | `W` `A` `S` `D` o flechas |
+| Apuntar | Mouse (sin mouse, la nariz mira hacia donde te movés) |
+| Disparar | Clic izquierdo o `Espacio` |
+| Dash (impulso corto, gasta combustible) | `Shift` |
+| Misil teledirigido (solo Nave 3) | Clic derecho o `E` |
+| Pausa | `P` (también se pausa sola si la ventana pierde el foco; no se despausa sola) |
+| Salir | `Esc` → confirmar con `Enter` o `S` (guarda la partida) / cancelar con `N` o `Esc` |
+| Menú | `Enter` jugar · `C` continuar la partida guardada · `Esc` cerrar |
+| Game over / victoria | `R` o `Enter` jugar de nuevo · `Esc` volver al menú |
 
-## Cámara y mapa
+## Cómo compilar en Windows
 
-- Cada sector es un mapa más grande que la pantalla (72 m de ancho x 480 m de largo, 30 px por metro). La nave ya no "da la vuelta" por los bordes: el Modelo la frena contra los límites del mapa.
-- El Modelo trabaja en coordenadas del mundo y no sabe nada de cámaras. La Vista tiene una `sf::View` (cámara) que sigue a la nave con suavizado, mira un poco hacia adelante y no se sale del mapa; el HUD se dibuja con otra `sf::View` fija.
-- El fondo se desliza con parallax (más lento que la nave) y encima hay 3 capas de estrellas a distintas velocidades.
-- El sector se completa al llegar arriba del mapa o al derribar 25 enemigos (barra "AVANCE" y "BAJAS" del minimapa). Ahí funde a negro y arranca el sector siguiente con otro fondo y otra música.
+Herramientas usadas:
 
-## IA de los enemigos
+- **Code::Blocks 25.03** con **MinGW GCC 14.2 (UCRT)**, C++17
+- **SFML 3.0.2** (en `C:\SFML-3.0.2`)
+- **Box2D 2.4.2** (en `C:\box2d-2.4.2`, compilada con el mismo MinGW; ojo: no es la versión 3)
 
-- La IA vive en el Modelo (`IAEnemigo`), sin SFML: recibe una "percepción" (posición propia y del jugador, vecinos, balas cercanas) y devuelve una orden (velocidad deseada, hacia dónde mirar, disparos). Por eso se puede probar con tests.
-- Cada enemigo es una máquina de estados con steering:
-  - **Básico**: se acerca en zigzag, a ~10 m se pone a ametrallar de costado manteniendo distancia y dispara apuntando a donde va a estar la nave (tiro con anticipación).
-  - **Élite**: orbita alrededor de la nave, esquiva las balas que le van a pegar y dispara ráfagas de 3.
-  - **Jefe**: cambia de fase según la vida: abanico de disparos, después embestidas (avisa poniéndose en alerta) e invoca básicos.
-- Todos se separan entre sí para no encimarse. Las oleadas aparecen fuera de la pantalla, alrededor del jugador.
-- HUD y menús usan los marcos neón de Kenney (9-slice) y las fuentes Orbitron y Share Tech Mono (licencia OFL, en `assets/fonts/`).
+Pasos cortos:
 
-## Ronda 2: dificultad, victoria, naves y sensación de juego
+1. Abrí `orbit_fall.cbp` en Code::Blocks.
+2. Elegí el target **`Juego-Debug`** (o `Juego-Release`) y apretá *Build and run*.
+3. Copiá las DLL de SFML (`C:\SFML-3.0.2\bin`) junto al `.exe` (`bin\Debug` o `bin\Release`).
 
-Todos los números están en `src/model/Constantes.h`, con comentarios, para explicarlos y ajustarlos.
+Los targets `Juego-*` y `Demo-*` son aplicaciones de ventana (sin consola negra). Los avisos van a `orbit_fall_registro.txt`.
 
-### Dificultad (por sector: 1 / 2 / 3)
+Los detalles (variable `BOX2D`, cómo se compiló Box2D, DLLs, rutas relativas, `sfml-main`) están en **[COMPILAR.md](COMPILAR.md)**.
 
-| Qué | Sector 1 | Sector 2 | Sector 3 |
+## Estructura del proyecto
+
+```
+orbit_fall/
+├── src/
+│   ├── main.cpp            solo cablea Vista + Modelo + Game
+│   ├── model/              MODELO (solo std + Box2D)
+│   │   ├── Modelo.*        dueño del b2World y de las reglas
+│   │   ├── Player.*  Enemy.*  Bullet.*  Entidad.*
+│   │   ├── IAEnemigo.*     cerebro de los enemigos
+│   │   ├── Partida.*       guardar/cargar y récord como texto
+│   │   └── Constantes.h  Tipos.h  Geometria.h
+│   ├── view/               VISTA (única que usa SFML)
+│   │   ├── Vista.*  Background.*  Estrellas.*  Animaciones.*
+│   │   └── AudioManager.*  Rutas.h
+│   └── controller/         CONTROLADOR
+│       └── Game.*  Entrada.h
+├── test/                   tests de Tau (test_modelo.cpp, test_limites.cpp)
+├── tau/                    framework Tau (solo headers)
+├── assets/                 naves, enemigos, balas, ui, fonts, audio, backgrounds
+├── docs/                   DISENO.md, GUIA_CODIGO.md, documento descriptivo, diagramas/, capturas/
+├── orbit_fall.cbp          proyecto del juego (targets Juego-* y Demo-*)
+├── tests.cbp               proyecto de los tests (consola)
+├── README.md               este archivo
+└── COMPILAR.md             cómo compilar
+```
+
+![Estructura de carpetas](docs/diagramas/06_estructura_carpetas.png)
+
+## MVC en pocas palabras
+
+![Arquitectura MVC](docs/diagramas/01_arquitectura_mvc.png)
+
+- **Modelo**: las reglas y el estado (Box2D, IA, puntos, sectores). Usa solo la biblioteca estándar y Box2D: **no incluye SFML ni `iostream`**, por eso se puede probar sin abrir ventana.
+- **Vista**: la única que usa SFML. Dibuja y suena a partir de **números** (píxeles, grados, enteros) que le pasa el Controlador; nunca ve objetos del Modelo. Devuelve lo que el jugador aprieta en un struct `Entrada` sin tipos de SFML.
+- **Controlador** (`Game`): tiene el bucle principal, mide `dt` con `std::chrono` (con tope de 0,05 s), traduce `Entrada` en órdenes al Modelo y los eventos del Modelo en sonidos y animaciones de la Vista.
+- **`main.cpp`**: solo crea las piezas y las conecta.
+
+Más diagramas (clases, bucle por cuadro, estados del juego, IA de enemigos) y una guía completa del código en [`docs/GUIA_CODIGO.md`](docs/GUIA_CODIGO.md). Los diagramas están en [`docs/diagramas/`](docs/diagramas/) como PNG y código Mermaid (`.mmd`).
+
+## Tests
+
+Los tests usan [Tau](https://github.com/jasmcaus/tau) y prueban solo el Modelo, sin ventana. Son **75 tests** (51 en `test/test_modelo.cpp` y 24 en `test/test_limites.cpp`) y corren en unos 2 segundos.
+
+**Cómo correrlos**
+
+- En Code::Blocks: abrí `tests.cbp`, target `Tests`, *Build and run* (es una aplicación de consola).
+- Desde una terminal con g++ y Box2D instalados (por ejemplo en Linux):
+
+```bash
+g++ -std=c++17 -isystem . -Isrc/model test/*.cpp src/model/*.cpp -lbox2d -o tests && ./tests
+```
+
+**Qué cubren**
+
+- Reglas: movimiento arcade, disparo y enfriamientos, pausa, sectores, escudo y casco, puntos.
+- Dificultad por sector, evolución de naves, misil, pickups, combo y victoria con bono por vidas.
+- IA: puntería con anticipación, estados del básico, esquive del élite, fases del jefe, separación.
+- **Estrés**: 200 enemigos y lluvia de balas sin NaN ni cuelgues; topes de entidades.
+- **Entradas extremas**: `dt` en 0, negativo, NaN, infinito o gigante; todas las teclas a la vez; spam de dash.
+- **Bordes**: puntaje que no desborda, esquinas del mapa, vidas en 0, game over y reinicio.
+- **Sesiones largas**: un bot juega 12 minutos simulados y, con la misma semilla, la partida es idéntica.
+- **Archivos**: partida guardada vacía, rota o con valores absurdos; récord roto.
+
+## Créditos y licencias
+
+**Autor del código y del diseño del juego:** Camilo Ortiz Bagalá (Programación 2).
+
+**Imágenes del espacio (fondos).** Fotografías de la **NASA** y sus misiones asociadas (por ejemplo NASA/JPL, NASA/JPL-Caltech, NASA/JPL/Space Science Institute, NASA/ESA/STScI, NASA/JPL-Caltech/University of Arizona, NASA/Johns Hopkins APL/SwRI). El contenido de NASA en general no tiene copyright en Estados Unidos; se reconoce a NASA/JPL y a los equipos de cada misión como fuente. **NASA no patrocina ni respalda este proyecto**; no se usa el logo ni la insignia de NASA. Las páginas y créditos exactos de cada imagen están en el archivo `CREDITOS.txt` de la carpeta de fondos (`assets/backgrounds/`).
+
+**Marcos de interfaz.** *UI Pack: Sci-fi* de [Kenney](https://www.kenney.nl/), licencia **CC0**.
+
+**Arte de naves, enemigos, balas e iconos del HUD.** Generado con IA (**Gemini**, de Google) a partir de prompts del autor, y luego recortado y procesado por el autor. Es arte generado por IA, no hecho a mano.
+
+**Fuentes** (licencia SIL Open Font License 1.1; los textos de licencia están en `assets/fonts/`):
+
+- [Orbitron](https://fonts.google.com/specimen/Orbitron) (`OFL_Orbitron.txt`)
+- [Share Tech Mono](https://fonts.google.com/specimen/Share+Tech+Mono) (`OFL_ShareTechMono.txt`)
+
+**Audio** (todo **CC0**; detalle en `assets/audio/CREDITOS_AUDIO.txt`):
+
+| Archivo | Obra | Autor | Fuente |
 |---|---|---|---|
-| Respiro al empezar el sector | 3 s | 3 s | 3 s |
-| Tiempo entre oleadas | 6 s | 5 s | 4,2 s |
-| Enemigos en la primera oleada | 2 | 3 | 4 |
-| Enemigos por oleada (máximo) | 4 | 5 | 7 |
-| Enemigos vivos a la vez (tope) | 6 | 8 | 11 |
-| Cadencia de disparo enemiga (x tiempo entre tiros) | x1,5 | x1,2 | x1 |
+| `sfx/disparo.ogg`, `sfx/explosion_enemigo.ogg`, `sfx/disparo_enemigo.ogg` | Space Sound Effects | messersm | [OpenGameArt](https://opengameart.org/content/space-sound-effects) |
+| `sfx/explosion_jugador.ogg`, `sfx/click.ogg`, `sfx/pausa.ogg` | 50 CC0 Sci-Fi SFX | rubberduck | [OpenGameArt](https://opengameart.org/content/50-cc0-sci-fi-sfx) |
+| `sfx/motor.wav` | Stylized Sci-Fi Rotor Engine 01 | MalikArsYasakani | [Freesound](https://freesound.org/s/877122/) |
+| `music/sector1.mp3` | 8-bit Epic Space Shooter Music | HydroGene | [OpenGameArt](https://opengameart.org/content/8-bit-epic-space-shooter-music) |
+| `music/sector2.ogg` | Space Battle | MintoDog | [OpenGameArt](https://opengameart.org/content/space-battle) |
+| `music/sector3.ogg` | Cyber Runner Music | ansimuz | [OpenGameArt](https://opengameart.org/content/cyber-runner-music) |
+| `music/menu.ogg` | Another space background track | yd | [OpenGameArt](https://opengameart.org/content/another-space-background-track) |
+| `music/game_over.mp3` | Game Over Theme | CleytonKauffman | [OpenGameArt](https://opengameart.org/content/game-over-theme) |
 
-- Cada 2 oleadas, la oleada trae 1 enemigo más (hasta el máximo del sector).
-- Las oleadas se reparten parejo en un círculo alrededor de la cámara (360° / cantidad) con un poco de azar, y el círculo gira ~137,5° en cada oleada: no entran todos por el mismo lado.
-- Al perder una vida, la nave queda invulnerable 1,5 s (titila).
-- Las balas enemigas van a 11 m/s (las tuyas a 30) y duran 3,5 s: se ven venir y se pueden esquivar.
-- Élites desde el sector 2; jefe cada 500 puntos.
+**Bibliotecas:** [SFML 3](https://www.sfml-dev.org/) (zlib/png), [Box2D 2.4.2](https://box2d.org/) (MIT) y [Tau](https://github.com/jasmcaus/tau) (licencia MIT, Jason Dsouza; está incluido en `tau/`).
 
-### Naves (se evoluciona sola por puntos)
+**Licencia del código:** a definir por el autor antes de publicar el repositorio (por ejemplo MIT). Mientras no haya un archivo `LICENSE`, todos los derechos del código quedan reservados al autor.
 
-| | Nave 1 | Nave 2 | Nave 3 |
-|---|---|---|---|
-| Se consigue con | al empezar | 400 puntos | 1500 puntos y 60 enemigos |
-| Velocidad máxima | 15 m/s | 16,5 m/s | 18 m/s |
-| Tiempo entre disparos | 0,16 s | 0,14 s | 0,12 s (plasma: x1,25) |
-| Casco | 100 | 125 | 150 |
-| Arma | láser (daño 1) | doble (2 balas de daño 1) | plasma (daño 2) + misil |
+## `.gitignore` sugerido
 
-- Al evolucionar, el casco nuevo suma la diferencia (es un premio, no una cura completa).
-- **Misil teledirigido** (solo Nave 3): clic derecho o E. Persigue al enemigo más cercano (hasta 30 m), dobla como mucho 5 rad/s, daño 4, uno cada 1,2 s.
+Ya está creado en la raíz del proyecto (`.gitignore`). Lo importante:
 
-### Pickups (los sueltan los enemigos al morir)
-
-- Probabilidad: básico 12 %, élite 35 %, jefe siempre.
-- Tipos (sorteo con pesos 30/30/25/15): **casco** (+30), **combustible** (+35), **escudo** (lleno) y **arma** (10 s con el arma del nivel siguiente).
-- Duran 8 s (titilan los últimos 2). Si pasás a menos de 4,5 m, vienen solos hacia vos (imán).
-
-### Combo y puntos
-
-- Bajas seguidas, con menos de 2 s entre una y otra, arman un combo: x2 a las 4 bajas, x3 a las 8, x4 a las 12 (tope). Se ve en el HUD debajo de los puntos.
-- El puntaje tiene tope (9.999.999) y nunca da la vuelta.
-
-### Victoria y récord
-
-- Al completar el sector 3 aparece la pantalla de **victoria** (marco neón) con los puntos finales. Cada vida que te quedó suma 500 puntos de bono. R o Enter: jugar de nuevo. Escape: volver al menú.
-- **Récord**: el mejor puntaje se guarda en `record.txt` (un número, en la carpeta del proyecto) y se muestra en el menú, en el HUD, en game over y en victoria. Si el archivo está roto, el récord arranca en 0.
-- En game over, Escape ahora vuelve al menú (antes cerraba el juego); desde el menú, Escape cierra.
-
-### Pausa automática
-
-- Si la ventana pierde el foco (alt+tab, clic en otra ventana), el juego se pausa solo. Al volver **no** se despausa: seguís con P.
-
-### Sensación de juego
-
-- Sacudón de cámara: chico en cada baja, más grande con el jefe, al subir el combo y al recibir un golpe.
-- "Hit flash": el enemigo se ve blanco un instante (0,08 s) cuando le pegás, y retrocede un poco (4 m/s).
-- La nave sale despedida (9 m/s) lejos de lo que le pegó.
-- Puntería suave: la nariz recorre cada cuadro una fracción de lo que le falta (suavizado exponencial), así los giros grandes son rápidos y los ajustes chicos no tiemblan.
-
-### Sin consola en Windows
-
-- Los targets Juego-* y Demo-* son "GUI application": no se abre la ventana negra de consola.
-- Los avisos (por ejemplo, un archivo que no carga) van a `orbit_fall_registro.txt`, y el menú avisa si faltó algo.
-
-### Tests (Tau)
-
-`tests.cbp` compila `test/test_modelo.cpp` y `test/test_limites.cpp`: 75 tests que corren en unos segundos, sin ventana. Cubren dificultad, victoria, naves, pickups, combo y sensación de juego, y además:
-- **Estrés**: 200 enemigos y lluvia de balas durante 6 s sin NaN; las balas y los enemigos lejanos se limpian solos; topes de balas, pickups y enemigos.
-- **Entradas extremas**: dt 0, negativo, NaN, infinito y enorme; todas las teclas a la vez; valores absurdos en mover/apuntar; spam de dash sin combustible.
-- **Bordes**: puntaje que no desborda, esquinas del mapa, vidas en 0, game over y reinicio, combustible en 0.
-- **Sesiones largas**: un bot juega 12 minutos simulados (reinicia al perder o ganar) sin romper nada; con la misma semilla, la partida es idéntica.
-- **IA**: jugador justo encima del enemigo, bala exactamente en el radio de esquive, puntería sin solución, ángulos enormes.
-- **Archivos**: partida guardada vacía, con basura, con valores locos o incompleta; récord roto.
+```gitignore
+bin/
+obj/
+*.layout
+*.depend
+partida_guardada.txt
+record.txt
+orbit_fall_registro.txt
+```
