@@ -1,0 +1,34 @@
+flowchart TB
+  MAIN["<b>main.cpp</b><br/>Solo cablea: crea Vista, Modelo y Game<br/>y llama a juego.ejecutar().<br/>Cero reglas de juego."]
+
+  subgraph C["CONTROLADOR · Game"]
+    CT["Dueño del bucle principal.<br/>dt con std::chrono, <b>tope 0.05 s</b>.<br/>Traduce Entrada en órdenes al Modelo.<br/>Traduce eventos del Modelo en llamadas a la Vista.<br/>Le pasa a la Vista solo números."]
+  end
+
+  subgraph M["MODELO · reglas y estado"]
+    MD["<b>Solo std + Box2D</b><br/>Sin SFML. Sin iostream.<br/>b2World, cuerpos, IA, puntos, sectores.<br/>Metros y segundos. Coordenadas del mundo.<br/>Se prueba con Tau, sin ventana."]
+  end
+
+  subgraph V["VISTA · la única que usa SFML"]
+    VD["Ventana, sf::View (cámara), parallax,<br/>sprites, HUD, sonido, música.<br/>Recibe <b>números</b> (píxeles, grados, ints):<br/>nunca ve objetos del Modelo.<br/>Devuelve la Entrada (struct sin SFML)."]
+  end
+
+  TESTS["<b>tests.cbp</b> · Tau<br/>75 tests solo del Modelo"]
+
+  MAIN -->|"crea y conecta"| C
+  C -->|"mover, apuntarA, disparar, dash,<br/>actualizar(dt)"| M
+  M -->|"getters + getEventos()"| C
+  C -->|"dibujarEnemigo(x, y, ...), dibujarHUD(DatosHUD),<br/>alDisparar(), alExplotarEnemigo()"| V
+  V -->|"leerEntrada() → Entrada"| C
+  TESTS -.->|"prueba"| M
+  M ~~~ V
+  NOTA["Modelo y Vista no se conocen entre sí:<br/>todo pasa por el Controlador"]
+  M ~~~ NOTA ~~~ V
+
+  classDef main fill:#1d2b3a,stroke:#ffd23f,stroke-width:2px,color:#fff
+  classDef test fill:#2a1038,stroke:#ff00e5,stroke-width:2px,color:#fff
+  class MAIN main
+  class TESTS test
+  style C fill:#2b2410,stroke:#ffd23f,stroke-width:2px,color:#ffe9a8
+  style M fill:#0d2a44,stroke:#00f0ff,stroke-width:2px,color:#bfefff
+  style V fill:#2a1038,stroke:#ff00e5,stroke-width:2px,color:#ffd0f7

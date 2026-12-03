@@ -1,0 +1,29 @@
+flowchart LR
+  R["<b>orbit_fall/</b>"]
+
+  R --> SRC["<b>src/</b><br/>código C++17"]
+  R --> TEST["<b>test/</b><br/>test_modelo.cpp (51 tests)<br/>test_limites.cpp (24 tests)"]
+  R --> TAU["<b>tau/</b><br/>framework de tests (solo headers)"]
+  R --> ASSETS["<b>assets/</b><br/>rutas relativas: assets/..."]
+  R --> DOCS["<b>docs/</b><br/>GUIA_CODIGO.md<br/>diagramas/ · capturas/"]
+  R --> RAIZ["<b>en la raíz</b><br/>orbit_fall.cbp · tests.cbp<br/>README_GITHUB.md · README.md (diseño)<br/>COMPILAR.md · .gitignore"]
+
+  SRC --> MAIN["<b>main.cpp</b><br/>solo cablea Vista + Modelo + Game"]
+  SRC --> CTRL["<b>controller/</b> · CONTROLADOR<br/>Game.h/.cpp · Entrada.h"]
+  SRC --> MOD["<b>model/</b> · MODELO (std + Box2D)<br/>Modelo · Player · Enemy · Bullet · Entidad<br/>IAEnemigo · Partida<br/>Constantes.h · Tipos.h · Geometria.h"]
+  SRC --> VIEW["<b>view/</b> · VISTA (SFML)<br/>Vista · Background · Estrellas<br/>Animaciones · AudioManager · Rutas.h"]
+
+  ASSETS --> A1["naves/ · enemigos/ · balas/ · ui/"]
+  ASSETS --> A2["backgrounds/ (fotos NASA)"]
+  ASSETS --> A3["fonts/ (OFL)"]
+  ASSETS --> A4["audio/sfx · audio/music<br/>CREDITOS_AUDIO.txt"]
+
+  GEN["<b>NO se suben (.gitignore)</b><br/>bin/ · obj/ · *.layout · *.depend<br/>partida_guardada.txt · record.txt<br/>orbit_fall_registro.txt"]
+  R -.-> GEN
+
+  style R fill:#1d2b3a,stroke:#ffd23f,stroke-width:3px,color:#fff
+  style CTRL fill:#2b2410,stroke:#ffd23f,stroke-width:2px,color:#fff
+  style MOD fill:#0d2a44,stroke:#00f0ff,stroke-width:2px,color:#fff
+  style VIEW fill:#2a1038,stroke:#ff00e5,stroke-width:2px,color:#fff
+  style MAIN fill:#1d2b3a,stroke:#ffd23f,stroke-width:2px,color:#fff
+  style GEN fill:#2b1010,stroke:#ff4040,stroke-width:2px,stroke-dasharray:6 4,color:#fff

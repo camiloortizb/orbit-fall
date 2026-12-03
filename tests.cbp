@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes" ?>
+<CodeBlocks_project_file>
+	<FileVersion major="1" minor="6" />
+	<Project>
+		<Option title="tests" />
+		<Option pch_mode="2" />
+		<Option compiler="gcc" />
+		<Build>
+			<Target title="Tests">
+				<Option output="bin/Tests/tests" prefix_auto="1" extension_auto="1" />
+				<Option working_dir="." />
+				<Option object_output="obj/Tests/" />
+				<Option type="1" />
+				<Option compiler="gcc" />
+				<Compiler>
+					<Add option="-g" />
+				</Compiler>
+			</Target>
+			<Environment>
+				<Variable name="BOX2D" value="C:\box2d-2.4.2" />
+			</Environment>
+		</Build>
+		<Compiler>
+			<Add option="-std=c++17" />
+			<Add option="-Wall" />
+			<Add option="-Wextra" />
+			<Add option="-isystem ." />
+			<Add directory="src/model" />
+			<Add directory="$(BOX2D)\include" />
+		</Compiler>
+		<Linker>
+			<Add library="box2d-d" />
+			<Add directory="$(BOX2D)\build\bin" />
+		</Linker>
+		<Unit filename="src/model/Bullet.cpp" />
+		<Unit filename="src/model/Bullet.h" />
+		<Unit filename="src/model/Constantes.h" />
+		<Unit filename="src/model/Enemy.cpp" />
+		<Unit filename="src/model/Enemy.h" />
+		<Unit filename="src/model/Entidad.cpp" />
+		<Unit filename="src/model/Entidad.h" />
+		<Unit filename="src/model/Geometria.h" />
+		<Unit filename="src/model/IAEnemigo.cpp" />
+		<Unit filename="src/model/IAEnemigo.h" />
+		<Unit filename="src/model/Modelo.cpp" />
+		<Unit filename="src/model/Modelo.h" />
+		<Unit filename="src/model/Partida.cpp" />
+		<Unit filename="src/model/Partida.h" />
+		<Unit filename="src/model/Player.cpp" />
+		<Unit filename="src/model/Player.h" />
+		<Unit filename="src/model/Tipos.h" />
+		<Unit filename="test/test_limites.cpp" />
+		<Unit filename="test/test_modelo.cpp" />
+		<Extensions />
+	</Project>
+</CodeBlocks_project_file>

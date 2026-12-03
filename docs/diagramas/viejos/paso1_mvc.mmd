@@ -1,0 +1,10 @@
+flowchart LR
+  M["<b>1 · MODELO</b><br/><i>qué es el juego</i><br/><br/>Datos de la pelota, sin SFML:<br/>• posición (x, y)<br/>• velocidad (vx, vy)<br/>• radio<br/><br/>Clases: <b>Pelota</b> y <b>Juego</b>"]
+  C["<b>3 · CONTROLADOR</b><br/><i>quién lleva el ritmo</i><br/><br/>• mide dt<br/>• le pide al Modelo que avance<br/>• le pasa los números a la Vista<br/><br/>Une Modelo y Vista"]
+  V["<b>2 · VISTA</b><br/><i>cómo se ve</i><br/><br/>• la única que usa SFML<br/>• recibe solo números del Modelo<br/>• dibuja en la ventana"]
+  C -- "avanzá dt" --> M
+  M -- "números" --> C
+  C -- "dibujá estos números" --> V
+  style M fill:#E8F1FA,stroke:#1A5276,stroke-width:2px
+  style C fill:#FDEBD0,stroke:#B9770E,stroke-width:2px
+  style V fill:#D5F5E3,stroke:#1E8449,stroke-width:2px

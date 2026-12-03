@@ -1,0 +1,159 @@
+classDiagram
+  direction TB
+
+    class Game {
+      -Modelo& modelo
+      -Vista& vista
+      -Estado estado
+      -Entrada anterior
+      -bool confirmandoSalida
+      -int record
+      -bool nuevoRecord
+      +PIXELES_POR_METRO = 30
+      +DT_MAXIMO = 0.05
+      +ejecutar()
+      -procesarMenu(Entrada)
+      -procesarJuego(Entrada)
+      -procesarFinDePartida(Entrada)
+      -reenviarEventos()
+      -actualizarCamara(dt)
+      -armarHUD() DatosHUD
+      -dibujar()
+      -guardarPartida() bool
+    }
+    class Entrada {
+      +bool izquierda, derecha, arriba, abajo
+      +bool disparar, dash, misil
+      +bool pausa, salir, confirmar, cancelar
+      +bool reintentar, continuar, perdioFoco
+      +bool mouseActivo
+      +float mouseX, mouseY
+    }
+
+    class Modelo {
+      -b2World mundo
+      -vector~unique_ptr~Enemy~~ enemigos
+      -vector~unique_ptr~Bullet~~ balas
+      -unique_ptr~Player~ jugador
+      -vector~Pickup~ pickups
+      +actualizar(dt)
+      +mover(dx, dy)
+      +apuntarA(x, y)
+      +disparar()
+      +dispararMisil()
+      +dash()
+      +alternarPausa()
+      +getEventos() vector~EventoModelo~
+      +limpiarEventos()
+      +reiniciar()
+      +cargarPartida(DatosPartida)
+    }
+    class Entidad {
+      #b2Body* cuerpo
+      #bool destruida
+      +getX() getY() getAngulo()
+      +marcarDestruida()
+    }
+    class Player {
+      -TipoNave nave
+      +setDireccion(dx, dy)
+      +intentarDash() bool
+      +siguienteVelocidad()$ b2Vec2
+      +actualizar(dt, conCombustible)
+      +evolucionar(TipoNave)
+      +empujar(vx, vy)
+    }
+    class Enemy {
+      -TipoEnemigo tipo
+      -int vida
+      -IAEnemigo ia
+      +actualizar(Percepcion, dt) ComandoIA
+      +recibirDanio(int) bool
+    }
+    class Bullet {
+      -TipoBala tipo
+      -bool delJugador
+      +actualizar(dt)
+      +setObjetivo(x, y)
+      +getDanio() int
+    }
+    class IAEnemigo {
+      -EstadoIA estado
+      +pensar(Percepcion, dt) ComandoIA
+      +faseJefe(fraccionVida)$ int
+    }
+    class Partida {
+      <<namespace>>
+      +aTexto(DatosPartida)
+      +desdeTexto(texto, datos) bool
+      +recordDesdeTexto(texto) int
+    }
+    class ListenerContactos {
+      +choques
+      +BeginContact(b2Contact*)
+    }
+
+    class Vista {
+      -sf::RenderWindow ventana
+      -sf::View camara
+      -sf::View vistaHUD
+      +leerEntrada() Entrada
+      +actualizarCamara(x, y, vx, vy, dt)
+      +dibujarEnemigo(...)
+      +dibujarHUD(DatosHUD)
+      +alExplotarEnemigo(x, y, grande)
+    }
+    class Background {
+      +cambiarA(ruta, fundidoNegro)
+      +setParallax(u, v)
+    }
+    class Estrellas {
+      +dibujar(destino, centro, velocidad)
+    }
+    class AudioManager {
+      +reproducir(Sfx)
+      +reproducirMusica(Pista)
+      +setMotor(intensidad)
+      +setVolumenMaestro(v)
+    }
+    class Animaciones {
+      +agregarExplosion()
+      +dibujarLlama()
+    }
+
+  Game --> Modelo : ordena y consulta
+  Game --> Vista : le pasa números
+  Vista ..> Entrada : devuelve
+  Game ..> Entrada : lee
+  Modelo *-- Player
+  Modelo *-- Enemy
+  Modelo *-- Bullet
+  Modelo *-- ListenerContactos
+  Entidad <|-- Player
+  Entidad <|-- Enemy
+  Entidad <|-- Bullet
+  Enemy *-- IAEnemigo
+  Game ..> Partida : guardar y récord
+  Vista *-- Background
+  Vista *-- Estrellas
+  Vista *-- AudioManager
+  Vista *-- Animaciones
+
+  class Game:::ctrl
+  class Entrada:::ctrl
+  class Modelo:::mod
+  class Entidad:::mod
+  class Player:::mod
+  class Enemy:::mod
+  class Bullet:::mod
+  class IAEnemigo:::mod
+  class Partida:::mod
+  class ListenerContactos:::mod
+  class Vista:::vis
+  class Background:::vis
+  class Estrellas:::vis
+  class AudioManager:::vis
+  class Animaciones:::vis
+  classDef ctrl fill:#2b2410,stroke:#ffd23f,stroke-width:2px,color:#fff
+  classDef mod fill:#0d2a44,stroke:#00f0ff,stroke-width:2px,color:#fff
+  classDef vis fill:#2a1038,stroke:#ff00e5,stroke-width:2px,color:#fff

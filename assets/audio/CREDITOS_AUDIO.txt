@@ -1,0 +1,45 @@
+CREDITOS DE AUDIO - Orbit Fall
+Todos los archivos son CC0 1.0 (dominio publico); no exigen atribucion, se listan igual por orden.
+Licencia CC0: https://creativecommons.org/publicdomain/zero/1.0/
+
+== SFX (assets/audio/sfx) ==
+sfx/disparo.ogg           <- laser2.ogg del pack "Space Sound Effects"
+  Fuente: https://opengameart.org/content/space-sound-effects
+  Autor: messersm | Licencia: CC0
+sfx/explosion_enemigo.ogg <- explosion4.ogg del mismo pack
+  Fuente: https://opengameart.org/content/space-sound-effects
+  Autor: messersm | Licencia: CC0
+sfx/explosion_jugador.ogg <- explosion_01.ogg del pack "50 CC0 Sci-Fi SFX"
+  Fuente: https://opengameart.org/content/50-cc0-sci-fi-sfx
+  Autor: rubberduck | Licencia: CC0
+sfx/click.ogg             <- beep_03.ogg del pack "50 CC0 Sci-Fi SFX"
+  Fuente: https://opengameart.org/content/50-cc0-sci-fi-sfx
+  Autor: rubberduck | Licencia: CC0
+sfx/pausa.ogg             <- beep_02.ogg del pack "50 CC0 Sci-Fi SFX"
+  Fuente: https://opengameart.org/content/50-cc0-sci-fi-sfx
+  Autor: rubberduck | Licencia: CC0
+sfx/disparo_enemigo.ogg <- laser6.ogg del pack "Space Sound Effects" (mas grave y corto que disparo.ogg)
+  Fuente: https://opengameart.org/content/space-sound-effects
+  Autor: messersm | Licencia: CC0
+sfx/motor.wav             <- "Stylized Sci-Fi Rotor Engine 01" (Freesound 877122)
+  Fuente: https://freesound.org/s/877122/
+  Autor: MalikArsYasakani | Licencia: CC0
+  Nota: se uso el preview publico hq (mp3) de Freesound; se recorto un tramo de ~3,5 s y se hizo
+  un crossfade de 0,6 s entre cola y comienzo para que loopee sin corte (2,3 s, wav).
+
+== Musica (assets/audio/music) ==
+music/sector1.mp3  <- 8bit-spaceshooter.mp3 ("8-bit Epic Space Shooter Music")
+  Fuente: https://opengameart.org/content/8-bit-epic-space-shooter-music
+  Autor: HydroGene | Licencia: CC0
+music/sector2.ogg  <- space_battle_bpm130_0.ogg ("Space Battle")
+  Fuente: https://opengameart.org/content/space-battle
+  Autor: MintoDog | Licencia: CC0
+music/sector3.ogg  <- cyber_runner.ogg ("Cyber Runner Music")
+  Fuente: https://opengameart.org/content/cyber-runner-music
+  Autor: ansimuz | Licencia: CC0
+music/menu.ogg     <- ObservingTheStar.ogg ("Another space background track")
+  Fuente: https://opengameart.org/content/another-space-background-track
+  Autor: yd | Licencia: CC0
+music/game_over.mp3 <- "No Hope.mp3" ("Game Over Theme")
+  Fuente: https://opengameart.org/content/game-over-theme
+  Autor: CleytonKauffman | Licencia: CC0

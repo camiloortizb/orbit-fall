@@ -1,0 +1,33 @@
+flowchart LR
+  INI(("inicio")) --> MENU
+  MENU["<b>MENÚ</b><br/>procesarMenu"]
+  MENU -->|"ENTER: partida nueva<br/>C: continuar (si hay archivo)"| SECTOR
+  MENU -->|"ESC: cierra el juego"| FIN(("cierra"))
+
+  subgraph JUGANDO["JUGANDO · procesarJuego + modelo.actualizar(dt)"]
+    direction LR
+    SECTOR["<b>Sector n</b><br/>oleadas, combate,<br/>progreso 0 → 100 %"]
+    PAUSA["<b>PAUSA</b><br/>modelo.estaPausado()"]
+    CONF["<b>CONFIRMAR SALIDA</b><br/>confirmandoSalida = true"]
+    SECTOR -->|"progreso 100 % y n &lt; 3:<br/>empezarSector(n + 1)<br/>fundido, fondo y música nuevos"| SECTOR
+    SECTOR -->|"P o ventana sin foco"| PAUSA
+    PAUSA -->|"P (nunca solo)"| SECTOR
+    SECTOR -->|"ESC"| CONF
+    PAUSA -->|"ESC"| CONF
+    CONF -->|"N o ESC:<br/>vuelve a como estaba"| SECTOR
+  end
+
+  CONF -->|"ENTER o S:<br/>guarda partida_guardada.txt"| FIN
+  SECTOR -->|"vidas = 0"| GO["<b>GAME OVER</b><br/>récord, R / ENTER"]
+  SECTOR -->|"sector 3 completo<br/>(bono 500 x vida)"| VIC["<b>VICTORIA</b><br/>récord, R / ENTER"]
+  GO -->|"R o ENTER"| SECTOR
+  VIC -->|"R o ENTER"| SECTOR
+  GO -->|"ESC: vuelve al menú"| MENU
+  VIC -->|"ESC: vuelve al menú"| MENU
+
+  style MENU fill:#10243a,stroke:#00f0ff,stroke-width:2px,color:#fff
+  style GO fill:#2b1010,stroke:#ff4040,stroke-width:2px,color:#fff
+  style VIC fill:#10301a,stroke:#39ff88,stroke-width:2px,color:#fff
+  style CONF fill:#2b2410,stroke:#ffd23f,stroke-width:2px,color:#fff
+  style PAUSA fill:#2a1038,stroke:#ff00e5,stroke-width:2px,color:#fff
+  style JUGANDO fill:#0f1a2b,stroke:#3b6a8f,stroke-width:2px,color:#e8f6ff

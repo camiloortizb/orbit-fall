@@ -1,0 +1,36 @@
+flowchart LR
+  subgraph B["BÁSICO · zigzag y ametralla"]
+    direction LR
+    B1(["Acercarse<br/>avanza en zigzag (seno)"])
+    B2(["Ametrallar<br/>se mueve de costado a ~10 m<br/>dispara con anticipación cada 1.8 s"])
+    B1 -->|"distancia &lt; 12 m"| B2
+    B2 -->|"distancia &gt; 16 m"| B1
+  end
+
+  subgraph E["ÉLITE · orbita y esquiva"]
+    direction LR
+    E1(["Orbitar<br/>círculo de radio 9 m<br/>ráfagas de 3 tiros"])
+    E2(["Esquivar<br/>paso lateral rápido 0.3 s"])
+    E1 -->|"una bala tuya pasa a &lt; 1.6 m<br/>en los próximos 0.6 s"| E2
+    E2 -->|"pasaron 0.3 s<br/>(invierte el giro)"| E1
+  end
+
+  subgraph J["JEFE · fases por vida"]
+    direction LR
+    J1(["Flotar<br/>delante tuyo, abanico<br/>de 5 balas (7 en fase 3)"])
+    J2(["Preparar 0.6 s<br/>se frena y titila rojo"])
+    J3(["Embestir 0.8 s<br/>17 m/s hacia donde estabas"])
+    J4(["Recuperar 0.7 s"])
+    J1 -->|"fase 2 o 3 y<br/>enfriamiento listo"| J2
+    J2 --> J3 --> J4 --> J1
+    J1 -.->|"fase 2 o 3: invoca<br/>2 básicos cada 6-7 s"| J1
+  end
+
+  F["Fase del jefe por vida:<br/>1 si &gt; 66 %  ·  2 si 33-66 %  ·  3 si &lt; 33 %"]
+  S["Todos suman <b>separación</b> con sus vecinos<br/>y la cadencia depende del sector<br/>(x1.5, x1.2, x1)"]
+  J ~~~ F
+  E ~~~ S
+
+  style B fill:#2b1710,stroke:#ff8a50,stroke-width:2px,color:#ffd9c4
+  style E fill:#2a1038,stroke:#ff00e5,stroke-width:2px,color:#ffd0f7
+  style J fill:#2b1010,stroke:#ff4040,stroke-width:2px,color:#ffd0d0

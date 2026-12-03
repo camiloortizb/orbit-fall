@@ -1,0 +1,25 @@
+flowchart LR
+  subgraph M["<b>MODELO</b> · sin SFML ni iostream"]
+    direction TB
+    JUEGO["<b>Juego</b><br/>actualizar(dt)<br/>reglas, puntaje<br/>getters numéricos"]
+    PELOTA["<b>Pelota</b><br/>posición, velocidad"]
+    B2["<b>Box2D</b><br/>b2World · world.Step(dt fijo)<br/>b2Body + fixtures<br/>metros ↔ unidades"]
+    JUEGO --> PELOTA
+    JUEGO --> B2
+    PELOTA -. "cuerpo" .-> B2
+  end
+  subgraph C["<b>CONTROLADOR</b> · sin tipos de SFML"]
+    CTRL["<b>ControladorJuego</b><br/>mide dt con std::chrono<br/>(tope 0.05 s)<br/>une las piezas, lleva el ritmo"]
+  end
+  subgraph V["<b>VISTA</b> · única que usa SFML"]
+    VISTA["<b>VistaJuego</b><br/>sf::RenderWindow, formas<br/>recibe números,<br/>no objetos del Modelo"]
+    ENT["<b>Entrada</b><br/>struct sin SFML<br/>(teclas traducidas)"]
+    VISTA --> ENT
+  end
+  CTRL == "comandos + actualizar(dt)" ==> JUEGO
+  JUEGO == "números: x, y, radio, puntaje" ==> CTRL
+  CTRL == "dibujar(números)" ==> VISTA
+  ENT == "Entrada" ==> CTRL
+  style M fill:#E8F1FA,stroke:#1A5276
+  style C fill:#FDEBD0,stroke:#B9770E
+  style V fill:#D5F5E3,stroke:#1E8449

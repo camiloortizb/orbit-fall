@@ -1,0 +1,188 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes" ?>
+<CodeBlocks_project_file>
+	<FileVersion major="1" minor="6" />
+	<Project>
+		<Option title="orbit_fall" />
+		<Option pch_mode="2" />
+		<Option compiler="gcc" />
+		<Build>
+			<Target title="Juego-Debug">
+				<Option output="bin/Debug/orbit_fall_juego" prefix_auto="1" extension_auto="1" />
+				<Option working_dir="." />
+				<Option object_output="obj/Juego-Debug/" />
+				<Option type="0" />
+				<Option compiler="gcc" />
+				<Compiler>
+					<Add option="-g" />
+					<Add option="-DORBIT_CON_BOX2D" />
+					<Add directory="$(BOX2D)\include" />
+				</Compiler>
+				<Linker>
+					<Add library="box2d-d" />
+					<Add library="sfml-graphics-d" />
+					<Add library="sfml-window-d" />
+					<Add library="sfml-audio-d" />
+					<Add library="sfml-system-d" />
+					<Add directory="$(BOX2D)\build\bin" />
+				</Linker>
+			</Target>
+			<Target title="Juego-Release">
+				<Option output="bin/Release/orbit_fall_juego" prefix_auto="1" extension_auto="1" />
+				<Option working_dir="." />
+				<Option object_output="obj/Juego-Release/" />
+				<Option type="0" />
+				<Option compiler="gcc" />
+				<Compiler>
+					<Add option="-O2" />
+					<Add option="-DORBIT_CON_BOX2D" />
+					<Add directory="$(BOX2D)\include" />
+				</Compiler>
+				<Linker>
+					<Add library="box2d" />
+					<Add library="sfml-graphics" />
+					<Add library="sfml-window" />
+					<Add library="sfml-audio" />
+					<Add library="sfml-system" />
+					<Add directory="$(BOX2D)\build\bin" />
+				</Linker>
+			</Target>
+			<Target title="Demo-Debug">
+				<Option output="bin/Debug/orbit_fall_demo" prefix_auto="1" extension_auto="1" />
+				<Option working_dir="." />
+				<Option object_output="obj/Demo-Debug/" />
+				<Option type="0" />
+				<Option compiler="gcc" />
+				<Compiler>
+					<Add option="-g" />
+				</Compiler>
+				<Linker>
+					<Add library="sfml-graphics-d" />
+					<Add library="sfml-window-d" />
+					<Add library="sfml-audio-d" />
+					<Add library="sfml-system-d" />
+				</Linker>
+			</Target>
+			<Target title="Demo-Release">
+				<Option output="bin/Release/orbit_fall_demo" prefix_auto="1" extension_auto="1" />
+				<Option working_dir="." />
+				<Option object_output="obj/Demo-Release/" />
+				<Option type="0" />
+				<Option compiler="gcc" />
+				<Compiler>
+					<Add option="-O2" />
+				</Compiler>
+				<Linker>
+					<Add library="sfml-graphics" />
+					<Add library="sfml-window" />
+					<Add library="sfml-audio" />
+					<Add library="sfml-system" />
+				</Linker>
+			</Target>
+			<Environment>
+				<Variable name="BOX2D" value="C:\box2d-2.4.2" />
+			</Environment>
+		</Build>
+		<Compiler>
+			<Add option="-std=c++17" />
+			<Add option="-Wall" />
+			<Add option="-Wextra" />
+			<Add directory="src/model" />
+			<Add directory="src/view" />
+			<Add directory="src/controller" />
+			<Add directory="C:\SFML-3.0.2\include" />
+		</Compiler>
+		<Linker>
+			<Add directory="C:\SFML-3.0.2\lib" />
+		</Linker>
+		<Unit filename="src/controller/Entrada.h" />
+		<Unit filename="src/main.cpp" />
+		<Unit filename="src/view/Animaciones.cpp" />
+		<Unit filename="src/view/Animaciones.h" />
+		<Unit filename="src/view/AudioManager.cpp" />
+		<Unit filename="src/view/AudioManager.h" />
+		<Unit filename="src/view/Background.cpp" />
+		<Unit filename="src/view/Background.h" />
+		<Unit filename="src/view/Estrellas.cpp" />
+		<Unit filename="src/view/Estrellas.h" />
+		<Unit filename="src/view/Rutas.h" />
+		<Unit filename="src/view/Vista.cpp" />
+		<Unit filename="src/view/Vista.h" />
+		<Unit filename="src/controller/Game.cpp">
+			<Option target="Juego-Debug" />
+			<Option target="Juego-Release" />
+		</Unit>
+		<Unit filename="src/controller/Game.h">
+			<Option target="Juego-Debug" />
+			<Option target="Juego-Release" />
+		</Unit>
+		<Unit filename="src/model/Bullet.cpp">
+			<Option target="Juego-Debug" />
+			<Option target="Juego-Release" />
+		</Unit>
+		<Unit filename="src/model/Bullet.h">
+			<Option target="Juego-Debug" />
+			<Option target="Juego-Release" />
+		</Unit>
+		<Unit filename="src/model/Constantes.h">
+			<Option target="Juego-Debug" />
+			<Option target="Juego-Release" />
+		</Unit>
+		<Unit filename="src/model/Enemy.cpp">
+			<Option target="Juego-Debug" />
+			<Option target="Juego-Release" />
+		</Unit>
+		<Unit filename="src/model/Enemy.h">
+			<Option target="Juego-Debug" />
+			<Option target="Juego-Release" />
+		</Unit>
+		<Unit filename="src/model/Entidad.cpp">
+			<Option target="Juego-Debug" />
+			<Option target="Juego-Release" />
+		</Unit>
+		<Unit filename="src/model/Entidad.h">
+			<Option target="Juego-Debug" />
+			<Option target="Juego-Release" />
+		</Unit>
+		<Unit filename="src/model/Geometria.h">
+			<Option target="Juego-Debug" />
+			<Option target="Juego-Release" />
+		</Unit>
+		<Unit filename="src/model/IAEnemigo.cpp">
+			<Option target="Juego-Debug" />
+			<Option target="Juego-Release" />
+		</Unit>
+		<Unit filename="src/model/IAEnemigo.h">
+			<Option target="Juego-Debug" />
+			<Option target="Juego-Release" />
+		</Unit>
+		<Unit filename="src/model/Modelo.cpp">
+			<Option target="Juego-Debug" />
+			<Option target="Juego-Release" />
+		</Unit>
+		<Unit filename="src/model/Modelo.h">
+			<Option target="Juego-Debug" />
+			<Option target="Juego-Release" />
+		</Unit>
+		<Unit filename="src/model/Partida.cpp">
+			<Option target="Juego-Debug" />
+			<Option target="Juego-Release" />
+		</Unit>
+		<Unit filename="src/model/Partida.h">
+			<Option target="Juego-Debug" />
+			<Option target="Juego-Release" />
+		</Unit>
+		<Unit filename="src/model/Player.cpp">
+			<Option target="Juego-Debug" />
+			<Option target="Juego-Release" />
+		</Unit>
+		<Unit filename="src/model/Player.h">
+			<Option target="Juego-Debug" />
+			<Option target="Juego-Release" />
+		</Unit>
+		<Unit filename="src/model/Tipos.h">
+			<Option target="Juego-Debug" />
+			<Option target="Juego-Release" />
+		</Unit>
+		<Extensions />
+	</Project>
+</CodeBlocks_project_file>

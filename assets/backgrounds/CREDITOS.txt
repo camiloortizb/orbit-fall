@@ -1,0 +1,71 @@
+Fondos oficiales para Orbit Fall (filtro: no icónicas / no Webb / no posters famosos)
+Verificado el 3 de diciembre de 2026 (hora de Argentina, UTC-3).
+
+Licencia general de NASA (https://www.nasa.gov/nasa-brand-center/images-and-media/):
+el contenido de NASA en general no esta sujeto a copyright en Estados Unidos.
+Hay que reconocer a NASA como fuente, no usar el logo/insignia de NASA,
+no dar a entender un endoso de NASA, y no usar imagenes de terceros
+marcadas como con copyright en los sitios de NASA.
+
+Las fotos icónicas bajadas antes (Pilares, Acantilados Cósmicos, Corazón de Plutón,
+El día que la Tierra sonrió, etc.) están en excluidos_iconicos/. No usarlas.
+
+1. 01_saturn_desde_abajo_pia08357.jpg (y .tif oficial)
+   Pagina: https://science.nasa.gov/photojournal/magnificent-vista/
+   Archivo: https://assets.science.nasa.gov/content/dam/science/psd/photojournal/pia/pia08/pia08357/PIA08357.tif
+   Credito: NASA/JPL/Space Science Institute
+   1021x1947. TIFF oficial convertido a JPEG.
+
+2. 02_jupiter_polo_sur_pia21032.jpg (y .tif oficial)
+   Pagina: https://science.nasa.gov/photojournal/jupiter-down-under/
+   Archivo: https://assets.science.nasa.gov/content/dam/science/psd/photojournal/pia/pia21/pia21032/PIA21032.tif
+   Credito: NASA/JPL-Caltech/SwRI/MSSS
+   1816x2380. Imagen oficial del equipo (sin procesamiento de citizen scientists).
+   La PIA23608 (con numeros y grilla) quedó en con_anotaciones/; no usarla tal cual.
+
+3. 03_saturn_aurora_hubble.jpg
+   Pagina: https://science.nasa.gov/asset/hubble/saturn-aurora-january-28-2004/
+   Credito: NASA, ESA, J. Clarke (Boston University), and Z. Levay (STScI)
+   2261x1696.
+   Extra: 03b_jupiter_luces_sur_pia21643.jpg
+   Pagina: https://science.nasa.gov/photojournal/jupiters-southern-lights/
+   Credito: NASA/JPL-Caltech/SwRI
+   801x801, UV falso color, un poco ruidosa.
+
+4. 04_miranda_pia00043.jpg (y .tif oficial, escala de grises)
+   Pagina: https://science.nasa.gov/photojournal/miranda-high-resolution-mosaic/
+   Archivo: https://assets.science.nasa.gov/content/dam/science/psd/photojournal/pia/pia00/pia00043/PIA00043.tif
+   Credito: NASA/JPL
+   2500x2200. Recortar el recuadro negro que falta en el borde.
+
+5. 05_titan_infrarrojo_MAIN.jpg (hoja de 6 globos, 5448x3686)
+   y recorte 05_titan_globo_recorte.jpg (1469x1469, globo inferior izquierdo)
+   Pagina: https://science.nasa.gov/resource/seeing-titan-with-infrared-eyes/
+   Archivo original: https://assets.science.nasa.gov/content/dam/science/psd/solar/2023/09/p/i/a/PIA21923_CassiniVIMSTitan_MAIN.jpg
+   Credito: NASA/JPL-Caltech/Stéphane Le Mouélic, University of Nantes, Virginia Pasek, University of Arizona
+   El recorte es una modificación (recorte) del original; si se usa, conviene mencionarlo.
+
+6. 06_charon_true_color.png
+   Pagina: https://science.nasa.gov/resource/true-colors-of-charon/
+   Archivo: https://assets.science.nasa.gov/content/dam/science/psd/solar/2023/09/b/BIG_C_COLOR_2_TRUE_COLOR.png
+   Credito: NASA/Johns Hopkins University Applied Physics Laboratory/Southwest Research Institute/Alex Parker
+   2000x2000. Alex Parker es del equipo de New Horizons (SwRI); es un release oficial de NASA.
+
+7. 07_hellas_bandeado_pia24947.jpg (escala de grises)
+   Pagina: https://science.nasa.gov/photojournal/banded-terrain-in-hellas-planitia/
+   Archivo: https://assets.science.nasa.gov/content/dam/science/psd/photojournal/pia/pia24/pia24947/PIA24947.jpg
+   Credito: NASA/JPL-Caltech/University of Arizona
+   2880x1800. HiRISE es dominio público; credito pedido: NASA/JPL-Caltech/UArizona
+   (https://www.uahirise.org/media/usage.php).
+
+8. 08_dragon_invisible_pia13241.jpg
+   Pagina: https://science.nasa.gov/photojournal/the-invisible-dragon/
+   Archivo: https://assets.science.nasa.gov/content/dam/science/psd/photojournal/pia/pia13/pia13241/PIA13241.jpg
+   Credito: NASA/JPL-Caltech
+   7600x3700. El TIFF de esta pagina pesa 80 MB; no se bajo (limite 30 MB). El JPEG oficial alcanza.
+
+9. 09_anillos_ondas_pia06096.jpg (y .tif oficial, escala de grises, resolucion modesta)
+   Pagina: https://science.nasa.gov/photojournal/rings-full-of-waves-zoom/
+   Archivo: https://assets.science.nasa.gov/content/dam/science/psd/photojournal/pia/pia06/pia06096/PIA06096.tif
+   Credito: NASA/JPL/Space Science Institute
+   726x768. Mejor como textura que como fondo de pantalla completa.

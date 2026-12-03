@@ -1,0 +1,21 @@
+# Code::Blocks: compilados y archivos del IDE
+bin/
+obj/
+*.layout
+*.depend
+*.exe
+*.o
+*.a
+*.dll
+*.workspace.layout
+
+# Archivos que escribe el juego al jugar
+partida_guardada.txt
+record.txt
+orbit_fall_registro.txt
+
+# Sistema / editor
+Thumbs.db
+.DS_Store
+*.log
+*.tmp

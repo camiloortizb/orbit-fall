@@ -1,0 +1,33 @@
+sequenceDiagram
+  autonumber
+  participant G as Game (Controlador)
+  participant V as Vista (SFML)
+  participant M as Modelo (Box2D)
+
+  Note over G: while (vista.estaAbierta())
+  G->>V: procesarEventos()
+  Note right of V: pollEvent: cerrar, FocusLost
+  G->>G: dt = std::chrono::steady_clock<br/>if (dt > 0.05) dt = 0.05
+  G->>V: leerEntrada()
+  V-->>G: Entrada (teclas, mouse ya en coords del mundo)
+  Note over G: según el estado:<br/>procesarMenu / procesarJuego / procesarFinDePartida
+  opt estado = Jugando
+    G->>M: mover(dx, dy), apuntarA(x, y), dash(), disparar(), dispararMisil()
+    G->>M: actualizar(dt)
+    Note right of M: oleadas, IA de enemigos, balas,<br/>b2World.Step, resolverChoques,<br/>pickups, revisarProgreso
+    G->>M: getEventos()
+    M-->>G: disparo, explosión, golpe, sector, combo...
+    G->>V: alDisparar(), alExplotarEnemigo(), alCambiarSector()...
+    G->>M: limpiarEventos()
+    G->>M: esGameOver() / esVictoria()
+    M-->>G: estado → terminarPartida(GameOver o Victoria)
+  end
+  G->>V: actualizarAnimaciones(dt)
+  G->>V: actualizarCamara(x, y, vx, vy, dt)
+  G->>V: limpiar(), dibujarFondo(), empezarMundo()
+  G->>M: getPickups(), getEnemigos(), getBalas(), getJugador()
+  M-->>G: posiciones en metros
+  G->>V: dibujarPickup / dibujarEnemigo / dibujarBala / dibujarNave<br/>(x 30 → píxeles, rad → grados, enum → int)
+  G->>V: dibujarEfectos(), dibujarMira()
+  G->>V: dibujarHUD(DatosHUD) + menú / pausa / game over / victoria
+  G->>V: mostrar()

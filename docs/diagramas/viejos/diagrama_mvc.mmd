@@ -1,0 +1,35 @@
+flowchart TB
+  MAIN["<b>main.cpp</b><br/>Crea las tres piezas y las cablea.<br/>No tiene lógica del juego."]
+
+  CTRL["<b>CONTROLADOR</b><br/>Une todo y lleva el ritmo.<br/>No nombra tipos de SFML:<br/>solo llama métodos de la Vista.<br/><br/>dt con std::chrono, tope 0.05 s.<br/>Aplica la Entrada al Modelo.<br/>modelo.actualizar(dt).<br/>Pasa números a la Vista."]
+
+  MOD["<b>MODELO</b> — estado y reglas<br/>Sin SFML ni iostream.<br/><br/><b>Box2D vive acá</b> (no es SFML):<br/>• b2World, b2Body / fixtures<br/>• world.Step con dt fijo<br/>• unidades de juego ↔ metros<br/><br/>Expone números con getters.<br/>Se prueba con Tau, sin ventana."]
+
+  VIEW["<b>VISTA</b> — única que usa SFML<br/>sf::RenderWindow, formas / sprites.<br/><br/>pollEvent: cierre y teclas.<br/>Arma Entrada: struct propio,<br/>sin tipos de SFML.<br/><br/>Recibe <b>números</b>, no objetos del Modelo.<br/>Convierte double → float.<br/>clear, draw, display."]
+
+  TESTS["<b>tests.cbp</b> · Tau<br/>Solo el Modelo. Sin ventana."]
+
+  MOD --- CTRL --- VIEW
+
+  MAIN -->|"crea y cablea"| CTRL
+  MAIN -.->|crea| MOD
+  MAIN -.->|crea| VIEW
+
+  CTRL -->|"comandos + actualizar(dt)"| MOD
+  MOD -->|"números: x, y, radio, puntaje…"| CTRL
+  CTRL -->|"dibujar(números)"| VIEW
+  CTRL -->|"atenderEventos / leerEntrada"| VIEW
+  VIEW -->|"Entrada (teclas ya traducidas)"| CTRL
+  TESTS -.->|"compila y prueba el Modelo"| MOD
+
+  classDef main fill:#F2F3F4,stroke:#2C3E50,stroke-width:2px,color:#1A1A1A
+  classDef ctrl fill:#FDEBD0,stroke:#B9770E,stroke-width:2px,color:#1A1A1A
+  classDef modelo fill:#D6EAF8,stroke:#1A5276,stroke-width:2px,color:#1A1A1A
+  classDef vista fill:#D5F5E3,stroke:#196F3D,stroke-width:2px,color:#1A1A1A
+  classDef test fill:#F5EEF8,stroke:#6C3483,stroke-width:2px,color:#1A1A1A
+
+  class MAIN main
+  class CTRL ctrl
+  class MOD modelo
+  class VIEW vista
+  class TESTS test
