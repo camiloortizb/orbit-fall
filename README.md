@@ -158,18 +158,3 @@ g++ -std=c++17 -isystem . -Isrc/model test/*.cpp src/model/*.cpp -lbox2d -o test
 
 **Bibliotecas:** [SFML 3](https://www.sfml-dev.org/) (zlib/png), [Box2D 2.4.2](https://box2d.org/) (MIT) y [Tau](https://github.com/jasmcaus/tau) (licencia MIT, Jason Dsouza; está incluido en `tau/`).
 
-**Licencia del código:** a definir por el autor antes de publicar el repositorio (por ejemplo MIT). Mientras no haya un archivo `LICENSE`, todos los derechos del código quedan reservados al autor.
-
-## `.gitignore` sugerido
-
-Ya está creado en la raíz del proyecto (`.gitignore`). Lo importante:
-
-```gitignore
-bin/
-obj/
-*.layout
-*.depend
-partida_guardada.txt
-record.txt
-orbit_fall_registro.txt
-```
