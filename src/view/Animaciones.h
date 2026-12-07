@@ -50,7 +50,7 @@ class Animaciones
 
         void agregarExplosion(sf::Vector2f posicion, bool grande);
         void agregarFogonazo(sf::Vector2f posicion);
-        void agregarEstela(sf::Vector2f posicion);   // anillo cian del dash
+        void agregarEstela(sf::Vector2f posicion);   // anillo cian al arrancar el nitro
 
         // Para dibujar la nave:
         float getInclinacionGrados() const;   // se suma a la rotación

@@ -32,6 +32,8 @@
 			<Add library="box2d-d" />
 			<Add directory="$(BOX2D)\build\bin" />
 		</Linker>
+		<Unit filename="src/model/Arsenal.cpp" />
+		<Unit filename="src/model/Arsenal.h" />
 		<Unit filename="src/model/Bullet.cpp" />
 		<Unit filename="src/model/Bullet.h" />
 		<Unit filename="src/model/Constantes.h" />
@@ -51,6 +53,7 @@
 		<Unit filename="src/model/Tipos.h" />
 		<Unit filename="test/test_limites.cpp" />
 		<Unit filename="test/test_modelo.cpp" />
+		<Unit filename="test/test_ronda3.cpp" />
 		<Extensions />
 	</Project>
 </CodeBlocks_project_file>

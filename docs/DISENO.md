@@ -131,18 +131,34 @@ Niveles relativos de 0.0 a 1.0 para cada sonido del set mínimo:
 ## Controles
 
 - **WASD o flechas**: mover la nave en esa dirección (acelera y frena suave, se inclina al ir de costado).
-- **Mouse**: apuntar (la nave mira al puntero). Si no se usa el mouse por unos segundos, la nave mira hacia donde se mueve, así se puede jugar solo con teclado.
-- **Clic izquierdo o Espacio**: disparar (mantener apretado = ráfaga).
-- **Shift**: dash (impulso corto, gasta combustible, tiene recarga; la barra "DASH" del HUD avisa cuándo está listo).
+- **Mouse**: apuntar. Jugando, el cursor del sistema se oculta y se dibuja una **retícula** (anillo, marcas cortas en cruz con hueco al centro, y un punto). No hay línea desde la nave hasta la mira. La Vista convierte el píxel del mouse a coordenadas del mundo con `mapPixelToCoords` y la misma cámara con la que dibuja, y el Modelo calcula el ángulo exacto **desde la punta del cañón hasta la mira** (`anguloDeDisparo`). Si no se usa el mouse por unos segundos, la nave mira hacia donde se mueve, así se puede jugar solo con teclado.
+- **Clic izquierdo o Espacio**: disparar (mantener apretado = ráfaga; cada arma tiene su cadencia y el anillo de la mira se completa cuando puede volver a disparar).
+- **Shift**: nitro (`DURACION_NITRO` 1,8 s a `FACTOR_NITRO` x2,2 de la velocidad máxima, gasta `COSTO_NITRO` 15 de combustible, `RECARGA_NITRO` 3,5 s desde que termina). Las estrellas se estiran (el mismo efecto del hiperespacio, más suave) y la barra NITRO del HUD muestra lo que le queda o la recarga.
+- **1-4**: elegir arma. **Q** o **rueda del mouse**: la siguiente/anterior desbloqueada (ver "Armas").
 - **P**: pausa. **Escape**: pregunta si salir (Enter/S guarda y sale, N/Escape sigue).
-- Menú: **Enter** juega, **C** continúa la partida guardada (si hay), **Escape** cierra. Game over: **R/Enter** de nuevo.
+- Al abrir el juego: **bienvenida** (`PantallaBienvenida`, primer borrador: los textos, colores y tiempos están arriba de su `.cpp`). Enter muestra los **controles**, Escape va directo al menú. El instructivo dibuja las teclas (WASD en disposición de teclado, 1-4, Q, E, Shift, P, Esc) y un mouse, para que se entienda sin conocer la PC de antemano.
+- Menú: **Enter** juega, **T** muestra los controles, **C** continúa la partida guardada (si hay), **Escape** cierra. Game over: **R/Enter** de nuevo.
 
 ## Cámara y mapa
 
 - Cada sector es un mapa más grande que la pantalla (72 m de ancho x 480 m de largo, 30 px por metro). La nave ya no "da la vuelta" por los bordes: el Modelo la frena contra los límites del mapa.
 - El Modelo trabaja en coordenadas del mundo y no sabe nada de cámaras. La Vista tiene una `sf::View` (cámara) que sigue a la nave con suavizado, mira un poco hacia adelante y no se sale del mapa; el HUD se dibuja con otra `sf::View` fija.
 - El fondo se desliza con parallax (más lento que la nave) y encima hay 3 capas de estrellas a distintas velocidades.
-- El sector se completa al llegar arriba del mapa o al derribar 25 enemigos (barra "AVANCE" y "BAJAS" del minimapa). Ahí funde a negro y arranca el sector siguiente con otro fondo y otra música.
+- Cada sector tiene un cupo de 25 naves (`BAJAS_POR_SECTOR`) y **solo se avanza cuando no queda ninguna** (vivas + las que faltan aparecer; el minimapa dice "QUEDAN N NAVES"). Si llegás arriba con naves vivas, el HUD avisa "Eliminá a todas las naves para avanzar (quedan N)". Para que ningún sector quede imposible, los enemigos no pueden salir del mapa (el Modelo los mantiene adentro) y si uno queda muy lejos vuelve a entrar en vez de desaparecer.
+- Con el sector despejado empieza el **salto al hiperespacio** (`DURACION_SALTO` 2 s): el Modelo frena la nave, limpia balas y pickups y expone `estaEnSalto()` / `getSalto01()`; la Vista estira las estrellas en líneas de luz desde la nave, tiñe de azul y al final hace un flash blanco que tapa el cambio de fondo del sector nuevo.
+
+## Armas (ronda 3)
+
+Se desbloquean por puntos (`PUNTOS_ARMA`) y se eligen con 1-4, Q o la rueda. La lógica (`Arsenal`, en el Modelo) está probada con Tau.
+
+| Tecla | Arma | Puntos | Cadencia | Cómo funciona |
+|---|---|---|---|---|
+| 1 | Cañón | 0 | la de la nave | láser / doble / plasma según la nave o el pickup |
+| 2 | Rayo láser | 250 | pulso cada 0,12 s | hitscan de 22 m: daña a todas las naves que toca el rayo |
+| 3 | Orbe | 600 | 0,6 s | lento y grande, atraviesa hasta 6 naves (3 de daño) |
+| 4 | Multibala | 1200 | 0,55 s | abanico de 9 balas (60°), alcance corto |
+
+Al desbloquear una aparece el cartel "NUEVA ARMA: ..." y el HUD muestra los 4 casilleros (los bloqueados, con los puntos que faltan).
 
 ## IA de los enemigos
 
@@ -223,9 +239,10 @@ Todos los números están en `src/model/Constantes.h`, con comentarios, para exp
 
 ### Tests (Tau)
 
-`tests.cbp` compila `test/test_modelo.cpp` y `test/test_limites.cpp`: 75 tests que corren en unos segundos, sin ventana. Cubren dificultad, victoria, naves, pickups, combo y sensación de juego, y además:
+`tests.cbp` compila `test/test_modelo.cpp`, `test/test_limites.cpp` y `test/test_ronda3.cpp`: 99 tests que corren en unos segundos, sin ventana. Cubren dificultad, victoria, naves, pickups, combo y sensación de juego, y además:
 - **Estrés**: 200 enemigos y lluvia de balas durante 6 s sin NaN; las balas y los enemigos lejanos se limpian solos; topes de balas, pickups y enemigos.
-- **Entradas extremas**: dt 0, negativo, NaN, infinito y enorme; todas las teclas a la vez; valores absurdos en mover/apuntar; spam de dash sin combustible.
+- **Entradas extremas**: dt 0, negativo, NaN, infinito y enorme; todas las teclas a la vez; valores absurdos en mover/apuntar; spam de nitro sin combustible.
+- **Ronda 3**: no se avanza con naves vivas, el salto dura lo que debe y no deja actuar, desbloqueo y cambio de armas, rayo/orbe/multibala, puntería exacta desde el cañón y nitro (duración, velocidad, recarga y combustible).
 - **Bordes**: puntaje que no desborda, esquinas del mapa, vidas en 0, game over y reinicio, combustible en 0.
 - **Sesiones largas**: un bot juega 12 minutos simulados (reinicia al perder o ganar) sin romper nada; con la misma semilla, la partida es idéntica.
 - **IA**: jugador justo encima del enemigo, bala exactamente en el radio de esquive, puntería sin solución, ángulos enormes.

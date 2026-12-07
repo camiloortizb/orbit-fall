@@ -61,6 +61,7 @@ void Game::ejecutar()
     vista.setTamanoMundo(aPixeles(modelo.getAncho()), aPixeles(modelo.getLargo()));
     vista.centrarCamara(aPixeles(modelo.getJugador().getX()), aPixeles(modelo.getJugador().getY()));
     vista.iniciarMusicaMenu();
+    irA(estado);   // arranca en la bienvenida
     auto anteriorTiempo = std::chrono::steady_clock::now();
 
     while (vista.estaAbierta())
@@ -78,6 +79,8 @@ void Game::ejecutar()
         Entrada entrada = vista.leerEntrada();
         switch (estado)
         {
+            case Estado::Bienvenida: procesarBienvenida(entrada); break;
+            case Estado::Controles:  procesarControles(entrada);  break;
             case Estado::Menu:     procesarMenu(entrada);     break;
             case Estado::Jugando:  procesarJuego(entrada);    break;
             case Estado::GameOver:
@@ -111,10 +114,54 @@ void Game::ejecutar()
 
 // ---------------------------------------------------------------- estados
 
-void Game::procesarMenu(const Entrada & entrada)
+void Game::irA(Estado nuevo)
+{
+    estado = nuevo;
+    // En las pantallas de título las estrellas viajan solas.
+    vista.setModoTitulo(nuevo == Estado::Bienvenida || nuevo == Estado::Controles || nuevo == Estado::Menu);
+    if (nuevo == Estado::Bienvenida)
+    {
+        vista.reiniciarAnimacionPantalla();
+    }
+}
+
+void Game::procesarBienvenida(const Entrada & entrada)
 {
     vista.mostrarCursor(true);
     if (recienApretada(entrada.confirmar, anterior.confirmar))
+    {
+        vista.alClickMenu();
+        controlesDesdeBienvenida = true;
+        irA(Estado::Controles);      // primera vez: el instructivo de controles
+    }
+    else if (recienApretada(entrada.salir, anterior.salir))
+    {
+        vista.alClickMenu();
+        irA(Estado::Menu);           // saltear todo
+    }
+}
+
+void Game::procesarControles(const Entrada & entrada)
+{
+    vista.mostrarCursor(true);
+    if (recienApretada(entrada.confirmar, anterior.confirmar) || recienApretada(entrada.salir, anterior.salir)
+        || recienApretada(entrada.controles, anterior.controles))
+    {
+        vista.alClickMenu();
+        irA(Estado::Menu);
+    }
+}
+
+void Game::procesarMenu(const Entrada & entrada)
+{
+    vista.mostrarCursor(true);
+    if (recienApretada(entrada.controles, anterior.controles))
+    {
+        vista.alClickMenu();
+        controlesDesdeBienvenida = false;
+        irA(Estado::Controles);
+    }
+    else if (recienApretada(entrada.confirmar, anterior.confirmar))
     {
         empezarPartida(false);
     }
@@ -143,12 +190,12 @@ void Game::empezarPartida(bool continuar)
         reenviarEventos();   // cargarPartida emite CambioSector: fondo, música y cartel
     }
     vista.centrarCamara(aPixeles(modelo.getJugador().getX()), aPixeles(modelo.getJugador().getY()));
-    estado = Estado::Jugando;
+    irA(Estado::Jugando);
 }
 
 void Game::terminarPartida(Estado fin)
 {
-    estado = fin;
+    irA(fin);
     confirmandoSalida = false;
     nuevoRecord = modelo.getPuntos() > record;
     if (nuevoRecord)
@@ -161,7 +208,7 @@ void Game::terminarPartida(Estado fin)
 void Game::volverAlMenu()
 {
     vista.alClickMenu();
-    estado = Estado::Menu;
+    irA(Estado::Menu);
     vista.iniciarMusicaMenu();
 }
 
@@ -242,17 +289,34 @@ void Game::procesarJuego(const Entrada & entrada)
         modelo.apuntarSegunMovimiento();
     }
 
-    if (recienApretada(entrada.dash, anterior.dash))
+    if (recienApretada(entrada.nitro, anterior.nitro))
     {
-        modelo.dash();
+        modelo.nitro();
     }
+    procesarArmas(entrada);
     if (entrada.disparar)
     {
-        modelo.disparar();   // el Modelo respeta su propio enfriamiento
+        modelo.disparar();   // mantener apretado = ráfaga: el Modelo respeta la cadencia de cada arma
     }
     if (entrada.misil)
     {
         modelo.dispararMisil();   // solo hace algo con la Nave 3
+    }
+}
+
+void Game::procesarArmas(const Entrada & entrada)
+{
+    if (entrada.armaElegida >= 0 && entrada.armaElegida != anterior.armaElegida)
+    {
+        modelo.seleccionarArma(static_cast<TipoArma>(entrada.armaElegida));   // bloqueada: no hace nada
+    }
+    if (recienApretada(entrada.siguienteArma, anterior.siguienteArma) || entrada.rueda < 0)
+    {
+        modelo.siguienteArma();
+    }
+    else if (entrada.rueda > 0)
+    {
+        modelo.anteriorArma();
     }
 }
 
@@ -267,7 +331,7 @@ void Game::reenviarEventos()
         switch (evento.tipo)
         {
             case TipoEvento::Disparo:
-                vista.alDisparar(x, y);
+                vista.alDisparar(x, y, evento.valor);
                 break;
             case TipoEvento::EnemigoDestruido:
                 vista.alExplotarEnemigo(x, y, evento.valor == static_cast<int>(TipoEnemigo::Jefe));
@@ -278,8 +342,20 @@ void Game::reenviarEventos()
             case TipoEvento::JugadorHerido:
                 vista.alRecibirGolpe();
                 break;
-            case TipoEvento::Dash:
-                vista.alDash(x, y);
+            case TipoEvento::Nitro:
+                vista.alNitro(x, y);
+                break;
+            case TipoEvento::SaltoHiperespacio:
+                vista.alSaltoHiperespacio(evento.valor);
+                break;
+            case TipoEvento::ArmaDesbloqueada:
+                vista.alDesbloquearArma(evento.valor);
+                break;
+            case TipoEvento::CambioArma:
+                vista.alCambiarArma(evento.valor);
+                break;
+            case TipoEvento::SectorBloqueado:
+                vista.alSectorBloqueado(evento.valor);
                 break;
             case TipoEvento::CambioSector:
                 vista.alCambiarSector(evento.valor);
@@ -341,7 +417,21 @@ DatosHUD Game::armarHUD() const
     d.escudo01 = static_cast<float>(modelo.getEscudo() / reglas::ESCUDO_MAXIMO);
     d.combustible01 = static_cast<float>(modelo.getCombustible() / reglas::COMBUSTIBLE_MAXIMO);
     d.progreso01 = static_cast<float>(modelo.getProgresoSector());
-    d.dash01 = static_cast<float>(modelo.getJugador().getDashListo());
+    const Player & jugador = modelo.getJugador();
+    d.nitro01 = static_cast<float>(jugador.getNitroListo());
+    d.nitroRestante01 = static_cast<float>(jugador.getNitroRestante01());
+    d.nitroActivo = jugador.enNitro();
+    d.armaElegida = static_cast<int>(modelo.getArmaSeleccionada());
+    d.armasDesbloqueadas = modelo.getArsenal().getCantidadDesbloqueadas();
+    for (int i = 0; i < CANTIDAD_ARMAS; i++)
+    {
+        d.puntosArma[i] = Arsenal::puntosParaDesbloquear(static_cast<TipoArma>(i));
+    }
+    d.armaLista01 = static_cast<float>(modelo.getArmaLista01());
+    d.navesRestantes = modelo.getNavesRestantes();
+    d.navesSector = modelo.getNavesDelSector();
+    d.salidaBloqueada = modelo.llegoALaSalida() && d.navesRestantes > 0;
+    d.enSalto = modelo.estaEnSalto();
     d.record = record;
     d.combo = modelo.getCombo();
     d.multiplicador = modelo.getMultiplicador();
@@ -373,13 +463,22 @@ void Game::dibujar()
 
     // Motor: suena más fuerte cuanto más rápido va.
     bool jugando = estado == Estado::Jugando && !modelo.estaPausado();
-    vista.setMotor(jugando ? static_cast<float>(std::min(1.0, rapidez / reglas::VELOCIDAD_MAXIMA)) : 0.0f);
+    bool enSalto = estado == Estado::Jugando && modelo.estaEnSalto();
+    float salto01 = enSalto ? static_cast<float>(modelo.getSalto01()) : 0.0f;
+    float motor = static_cast<float>(std::min(1.0, rapidez / reglas::VELOCIDAD_MAXIMA));
+    if (enSalto)
+    {
+        motor = std::max(motor, salto01);   // el motor ruge mientras se carga el salto
+    }
+    vista.setMotor(jugando ? motor : 0.0f);
+    vista.setEfectosVelocidad(salto01, jugando && jugador.enNitro());
 
     vista.limpiar();
     vista.dibujarFondo();
     vista.empezarMundo();
 
-    if (estado != Estado::Menu)
+    bool pantallaDeTitulo = estado == Estado::Menu || estado == Estado::Bienvenida || estado == Estado::Controles;
+    if (!pantallaDeTitulo)
     {
         for (const Pickup & pickup : modelo.getPickups())
         {
@@ -402,24 +501,39 @@ void Game::dibujar()
                               static_cast<int>(bala->getTipo()), bala->esDelJugador(),
                               bala->getTipoEnemigo());
         }
+        RayoLaser rayo = modelo.getRayo();
+        if (rayo.activo)
+        {
+            vista.dibujarRayo(aPixeles(rayo.x0), aPixeles(rayo.y0), aPixeles(rayo.x1), aPixeles(rayo.y1));
+        }
     }
     if (estado == Estado::Jugando)
     {
         // Banking: cuánto se mueve de costado respecto de hacia donde mira (-1 a 1).
         double angulo = jugador.getAngulo();
         double lateral = (vx * std::cos(angulo) + vy * std::sin(angulo)) / reglas::VELOCIDAD_MAXIMA;
+        // Durante el salto la nave está quieta pero el fuego del motor va a fondo.
+        double rapidezLlama = enSalto ? reglas::VELOCIDAD_MAXIMA * (1.0 + 2.0 * salto01) : rapidez;
         vista.dibujarNave(aPixeles(jugador.getX()), aPixeles(jugador.getY()),
                           static_cast<float>(angulo * RAD_A_GRADOS),
-                          static_cast<int>(jugador.getNave()), aPixeles(rapidez),
+                          static_cast<int>(jugador.getNave()), aPixeles(rapidezLlama),
                           static_cast<float>(lateral), modelo.estaInvulnerable());
     }
     vista.dibujarEfectos();
-    if (jugando && anterior.mouseActivo)
+    if (jugando && !enSalto && anterior.mouseActivo)
     {
-        vista.dibujarMira(anterior.mouseX, anterior.mouseY);
+        vista.dibujarMira(anterior.mouseX, anterior.mouseY, static_cast<float>(modelo.getArmaLista01()));
     }
 
-    if (estado == Estado::Menu)
+    if (estado == Estado::Bienvenida)
+    {
+        vista.dibujarBienvenida();
+    }
+    else if (estado == Estado::Controles)
+    {
+        vista.dibujarControles(controlesDesdeBienvenida);
+    }
+    else if (estado == Estado::Menu)
     {
         vista.dibujarMenu(hayPartidaGuardada(), record);
     }

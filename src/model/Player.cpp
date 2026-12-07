@@ -38,13 +38,14 @@ TipoEntidad Player::getTipoEntidad() const
     return TipoEntidad::Jugador;
 }
 
-b2Vec2 Player::siguienteVelocidad(b2Vec2 velocidad, b2Vec2 direccion, double dt, double velocidadMaxima)
+b2Vec2 Player::siguienteVelocidad(b2Vec2 velocidad, b2Vec2 direccion, double dt, double velocidadMaxima,
+                                  double aceleracion)
 {
     if (direccion.Length() > 1e-4f)
     {
-        // Acelera hacia (dirección * máxima), como mucho ACELERACION*dt por cuadro.
+        // Acelera hacia (dirección * máxima), como mucho aceleracion*dt por cuadro.
         b2Vec2 objetivo = static_cast<float>(velocidadMaxima) * geo::normalizar(direccion);
-        b2Vec2 cambio = geo::limitar(objetivo - velocidad, reglas::ACELERACION * dt);
+        b2Vec2 cambio = geo::limitar(objetivo - velocidad, aceleracion * dt);
         return velocidad + cambio;
     }
     // Sin input: frena exponencialmente (amortiguación fuerte = poco derrape).
@@ -72,32 +73,52 @@ void Player::setAnguloObjetivo(double angulo)
     }
 }
 
-bool Player::intentarDash()
+bool Player::intentarNitro()
 {
-    if (enfriamientoDash > 0.0)
+    if (!nitroListo())
     {
         return false;
     }
-    b2Vec2 hacia = direccion.Length() > 1e-4f ? geo::normalizar(direccion) : geo::direccion(getAngulo());
-    cuerpo->SetLinearVelocity(static_cast<float>(reglas::VELOCIDAD_DASH) * hacia);
-    tiempoDash = reglas::DURACION_DASH;
-    enfriamientoDash = reglas::ENFRIAMIENTO_DASH;
+    // Salto de velocidad inmediato: arranca ya a la velocidad del nitro (se siente el empujón).
+    sentidoNitro = direccion.Length() > 1e-4f ? geo::normalizar(direccion) : geo::direccion(getAngulo());
+    cuerpo->SetLinearVelocity(static_cast<float>(getVelocidadMaxima() * reglas::FACTOR_NITRO) * sentidoNitro);
+    tiempoNitro = reglas::DURACION_NITRO;
     return true;
 }
 
 void Player::actualizar(double dt, bool conCombustible)
 {
-    enfriamientoDash = std::max(0.0, enfriamientoDash - dt);
-
-    if (tiempoDash > 0.0)
+    if (tiempoNitro > 0.0)
     {
-        tiempoDash -= dt;   // durante el dash se mantiene la velocidad del impulso
+        tiempoNitro -= dt;
+        if (tiempoNitro <= 0.0)
+        {
+            tiempoNitro = 0.0;
+            recargaNitro = reglas::RECARGA_NITRO;   // la recarga arranca cuando se termina
+        }
+    }
+    else
+    {
+        recargaNitro = std::max(0.0, recargaNitro - dt);
+    }
+
+    if (tiempoNitro > 0.0)
+    {
+        // Con nitro: máxima x FACTOR_NITRO y aceleración fuerte. Se puede doblar con las flechas;
+        // si las soltás, sigue empujando hacia donde iba.
+        if (direccion.Length() > 1e-4f)
+        {
+            sentidoNitro = geo::normalizar(direccion);
+        }
+        double maxima = getVelocidadMaxima() * reglas::FACTOR_NITRO;
+        cuerpo->SetLinearVelocity(siguienteVelocidad(cuerpo->GetLinearVelocity(), sentidoNitro, dt, maxima,
+                                                     reglas::ACELERACION_NITRO));
     }
     else
     {
         double maxima = getVelocidadMaxima() * (conCombustible ? 1.0 : reglas::FACTOR_SIN_COMBUSTIBLE);
         b2Vec2 velocidad = cuerpo->GetLinearVelocity();
-        // Al terminar un dash la velocidad puede ser mayor que la máxima: baja de a poco.
+        // Al terminar el nitro la velocidad puede ser mayor que la máxima: baja de a poco.
         if (velocidad.Length() > maxima)
         {
             velocidad = geo::limitar(velocidad, std::max(maxima, velocidad.Length() - 120.0 * dt));
@@ -119,6 +140,7 @@ void Player::reaparecer(double x, double y)
 {
     cuerpo->SetTransform(b2Vec2(static_cast<float>(x), static_cast<float>(y)), 0.0f);
     detener();
+    recargaNitro = 0.0;   // sector nuevo o partida nueva: nitro listo
     anguloObjetivo = 0.0;
     destruida = false;
 }
@@ -127,7 +149,11 @@ void Player::detener()
 {
     cuerpo->SetLinearVelocity(b2Vec2(0.0f, 0.0f));
     direccion.SetZero();
-    tiempoDash = 0.0;
+    if (tiempoNitro > 0.0)
+    {
+        recargaNitro = reglas::RECARGA_NITRO;   // un nitro cortado (golpe fatal) igual se recarga
+    }
+    tiempoNitro = 0.0;
 }
 
 void Player::evolucionar(TipoNave nueva)
@@ -151,8 +177,18 @@ void Player::empujar(double vx, double vy)
 }
 b2Vec2 Player::getDireccion() const { return direccion; }
 bool Player::estaMoviendose() const { return direccion.Length() > 1e-4f; }
-bool Player::enDash() const { return tiempoDash > 0.0; }
-double Player::getDashListo() const { return 1.0 - enfriamientoDash / reglas::ENFRIAMIENTO_DASH; }
+bool Player::enNitro() const { return tiempoNitro > 0.0; }
+bool Player::nitroListo() const { return tiempoNitro <= 0.0 && recargaNitro <= 0.0; }
+double Player::getNitroRestante01() const { return std::clamp(tiempoNitro / reglas::DURACION_NITRO, 0.0, 1.0); }
+
+double Player::getNitroListo() const
+{
+    if (tiempoNitro > 0.0)
+    {
+        return 0.0;
+    }
+    return std::clamp(1.0 - recargaNitro / reglas::RECARGA_NITRO, 0.0, 1.0);
+}
 double Player::getVelocidadX() const { return cuerpo->GetLinearVelocity().x; }
 double Player::getVelocidadY() const { return cuerpo->GetLinearVelocity().y; }
 

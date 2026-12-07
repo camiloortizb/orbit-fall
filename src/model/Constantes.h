@@ -12,9 +12,13 @@ namespace reglas
     constexpr double ANCHO_MUNDO = 72.0;     // m (con 30 px/m: 2160 px, una pantalla y media)
     constexpr double LARGO_SECTOR = 480.0;   // m (14400 px)
     constexpr double MARGEN_BORDE = 1.2;     // la nave no puede salir del mapa
-    constexpr double DISTANCIA_LLEGADA = 14.0;   // a esta distancia del borde de arriba se termina el sector
-    constexpr int BAJAS_POR_SECTOR = 25;         // o con estas bajas también se pasa de sector
+    constexpr double DISTANCIA_LLEGADA = 14.0;   // a esta distancia del borde de arriba está la "salida" del sector
+    // Cada sector trae exactamente esta cantidad de naves (las oleadas paran al llegar al cupo).
+    // Para pasar al sector siguiente hay que derribarlas TODAS: llegar arriba no alcanza.
+    // (Las que invoca el jefe se suman a las que faltan.)
+    constexpr int BAJAS_POR_SECTOR = 25;
     constexpr int SECTOR_MAXIMO = 3;
+    constexpr double DURACION_SALTO = 2.0;       // s del salto al hiperespacio entre un sector y otro
 
     // --- Movimiento del jugador (arcade: va directo hacia donde apretás) ---
     constexpr double VELOCIDAD_MAXIMA = 15.0;     // m/s
@@ -25,11 +29,13 @@ namespace reglas
     constexpr double MEDIO_ANCHO_NAVE = 0.6;      // m
     constexpr double MEDIO_ALTO_NAVE = 0.7;       // m
 
-    // --- Dash (Shift) ---
-    constexpr double VELOCIDAD_DASH = 34.0;       // m/s
-    constexpr double DURACION_DASH = 0.18;        // s
-    constexpr double ENFRIAMIENTO_DASH = 1.2;     // s
-    constexpr double COSTO_DASH = 12.0;           // combustible
+    // --- Nitro (Shift): un empujón largo de velocidad ---
+    constexpr double DURACION_NITRO = 1.8;        // s que dura (antes el dash duraba 0.18 s)
+    constexpr double FACTOR_NITRO = 2.2;          // la velocidad máxima se multiplica por esto (15 -> 33 m/s)
+    constexpr double ACELERACION_NITRO = 160.0;   // m/s²: con nitro dobla y acelera más fuerte
+    constexpr double RECARGA_NITRO = 3.5;         // s de recarga, contados desde que se termina
+    constexpr double COSTO_NITRO = 15.0;          // combustible por cada uso
+    constexpr double INVULNERABLE_NITRO = 0.25;   // s: al arrancar atraviesa balas (como el viejo dash)
 
     // --- Vida del jugador ---
     constexpr int VIDAS_INICIALES = 3;
@@ -109,7 +115,7 @@ namespace reglas
     constexpr double ENFRIAMIENTO_NAVE[3] = {0.16, 0.14, 0.12};    // s entre disparos
     constexpr double CASCO_NAVE[3] = {100.0, 125.0, 150.0};        // casco máximo
     constexpr int ARMA_NAVE[3] = {0, 1, 2};                        // TipoBala: láser, doble, plasma
-    constexpr int DANIO_BALA[4] = {1, 1, 2, 4};                    // láser, doble (x2 balas), plasma, misil
+    constexpr int DANIO_BALA[6] = {1, 1, 2, 4, 3, 2};              // láser, doble (x2 balas), plasma, misil, orbe, multibala
 
     // --- Misil teledirigido (Nave 3, clic derecho) ---
     constexpr double ENFRIAMIENTO_MISIL = 1.2;     // s
@@ -117,6 +123,37 @@ namespace reglas
     constexpr double GIRO_MISIL = 5.0;             // rad/s: cuánto puede doblar persiguiendo
     constexpr double VIDA_MISIL = 2.5;             // s
     constexpr double ALCANCE_MISIL = 30.0;         // m: busca el enemigo más cercano dentro de este radio
+
+    // --- Armas que se eligen con 1-4 (TipoArma). Se desbloquean por puntos acumulados. ---
+    // Umbrales distintos de los de las naves (400 y 1500) para que cada premio llegue por separado:
+    // Rayo ≈ mitad del sector 1, Orbe ≈ principio del sector 2, Multibala ≈ final del sector 2.
+    constexpr int PUNTOS_ARMA[4] = {0, 250, 600, 1200};   // cañón, rayo láser, orbe, multibala
+
+    // Rayo láser (tecla 2): instantáneo, pega a TODOS los enemigos que toca la línea.
+    constexpr double ENFRIAMIENTO_RAYO = 0.12;     // s entre "pulsos" de daño (≈ 8 de daño por segundo)
+    constexpr int DANIO_RAYO = 1;                  // por pulso, a cada enemigo de la línea
+    constexpr double ALCANCE_RAYO = 22.0;          // m (casi media pantalla)
+    constexpr double ANCHO_RAYO = 0.3;             // m: se suma al radio del enemigo
+    constexpr double RAYO_VISIBLE = 0.15;          // s que queda dibujado después de cada disparo
+
+    // Orbe (tecla 3): lento y grande, atraviesa enemigos.
+    constexpr double ENFRIAMIENTO_ORBE = 0.6;      // s
+    constexpr double VELOCIDAD_ORBE = 14.0;        // m/s (la bala común va a 30)
+    constexpr double RADIO_ORBE = 0.7;             // m (la bala común: 0.18)
+    constexpr double VIDA_ORBE = 2.4;              // s (≈ 34 m)
+    constexpr int GOLPES_ORBE = 6;                 // a cuántos enemigos atraviesa antes de apagarse
+
+    // Multibala (tecla 4): abanico de balas que limpia grupos (2 de daño = un básico por bala).
+    constexpr double ENFRIAMIENTO_MULTIBALA = 0.55;   // s
+    constexpr int BALAS_MULTIBALA = 9;
+    constexpr double ABANICO_MULTIBALA = 1.05;        // rad (60°) entre la primera y la última
+    constexpr double VELOCIDAD_MULTIBALA = 26.0;      // m/s
+    constexpr double VIDA_MULTIBALA = 0.9;            // s (≈ 23 m: es de corta distancia)
+
+    // --- Puntería precisa ---
+    // Con el mouse, la bala sale de la punta del cañón exactamente hacia la mira
+    // (si la mira está más cerca que esto, sale hacia donde mira la nariz).
+    constexpr double DISTANCIA_MINIMA_MIRA = 1.0;  // m
 
     // --- Puntos ---
     constexpr int PUNTOS_MAXIMOS = 9999999;        // tope (el contador nunca da la vuelta)

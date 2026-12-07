@@ -16,11 +16,13 @@
 class Game
 {
     private:
-        enum class Estado { Menu, Jugando, GameOver, Victoria };
+        // Bienvenida -> Controles -> Menu -> Jugando -> GameOver / Victoria.
+        enum class Estado { Bienvenida, Controles, Menu, Jugando, GameOver, Victoria };
 
         Modelo & modelo;
         Vista & vista;
-        Estado estado = Estado::Menu;
+        Estado estado = Estado::Bienvenida;
+        bool controlesDesdeBienvenida = true;   // la pantalla de controles vuelve al menú en los dos casos
 
         // Para detectar "recién apretada" (si no, P pausaría y despausaría 60 veces por segundo).
         Entrada anterior;
@@ -29,7 +31,11 @@ class Game
         int record = 0;             // mejor puntaje (archivo ARCHIVO_RECORD)
         bool nuevoRecord = false;   // la partida que terminó superó el récord
 
+        void procesarBienvenida(const Entrada & entrada);
+        void procesarControles(const Entrada & entrada);
         void procesarMenu(const Entrada & entrada);
+        void procesarArmas(const Entrada & entrada);   // 1-4, Q y rueda del mouse
+        void irA(Estado nuevo);
         void procesarJuego(const Entrada & entrada);
         void procesarFinDePartida(const Entrada & entrada);   // game over o victoria
         void terminarPartida(Estado fin);

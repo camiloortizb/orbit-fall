@@ -156,15 +156,15 @@ TEST(Modelo, elBordeFrenaYNoHayEnvoltura)
     CHECK_LE(m.getJugador().getY(), m.getLargo() - reglas::MARGEN_BORDE + 1e-3);
 }
 
-TEST(Modelo, elDashGastaCombustibleYTieneEnfriamiento)
+TEST(Modelo, elNitroGastaCombustibleYTieneEnfriamiento)
 {
     Modelo m(72, 360, 42);
     m.setAparicionesActivas(false);
     m.mover(1.0, 0.0);
-    m.dash();
+    m.nitro();
     double despuesDelPrimero = m.getCombustible();
-    CHECK_LT(despuesDelPrimero, reglas::COMBUSTIBLE_MAXIMO - reglas::COSTO_DASH + 1e-6);
-    m.dash();   // todavía en enfriamiento
+    CHECK_LT(despuesDelPrimero, reglas::COMBUSTIBLE_MAXIMO - reglas::COSTO_NITRO + 1e-6);
+    m.nitro();   // todavía en enfriamiento
     CHECK_EQ(m.getCombustible(), despuesDelPrimero);
     m.actualizar(DT);
     CHECK_GT(m.getJugador().getVelocidad(), reglas::VELOCIDAD_MAXIMA);
@@ -696,7 +696,7 @@ TEST(Pickups, escudoYCombustible)
     m.agregarPickupParaPrueba(m.getJugador().getX(), m.getJugador().getY(), TipoPickup::Escudo);
     m.actualizar(DT);
     CHECK_EQ(m.getEscudo(), reglas::ESCUDO_MAXIMO);
-    m.dash();
+    m.nitro();
     avanzar(m, 0.3);
     double antes = m.getCombustible();
     m.agregarPickupParaPrueba(m.getJugador().getX(), m.getJugador().getY(), TipoPickup::Combustible);

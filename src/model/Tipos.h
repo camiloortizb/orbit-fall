@@ -23,13 +23,30 @@ enum class TipoEnemigo
 };
 
 // Mejoras de las balas del jugador (assets/balas/bala_jugador_1..4_*.png).
+// Orbe y Multibala son de las armas nuevas (se dibujan con figuras de SFML, sin imagen).
+// Rayo no es una bala: solo se usa como "valor" del evento Disparo (el rayo láser es instantáneo).
 enum class TipoBala
 {
     Laser = 0,
     Doble = 1,
     Plasma = 2,
-    Misil = 3
+    Misil = 3,
+    Orbe = 4,
+    Multibala = 5,
+    Rayo = 6
 };
+
+// Las cuatro armas que el jugador elige con 1-4 (o Q / rueda del mouse).
+// Cañón = el arma de la nave (láser, doble o plasma, según la nave). Las otras se desbloquean
+// por puntos acumulados (reglas::PUNTOS_ARMA) y quedan desbloqueadas toda la partida.
+enum class TipoArma
+{
+    Canon = 0,       // tecla 1: siempre disponible
+    Rayo = 1,        // tecla 2: rayo láser continuo, pega a todo lo que está en la línea
+    Orbe = 2,        // tecla 3: bola lenta y grande que atraviesa varios enemigos
+    Multibala = 3    // tecla 4: abanico de balas, ideal cuando se juntan muchas naves
+};
+constexpr int CANTIDAD_ARMAS = 4;
 
 // Qué es cada cuerpo de Box2D (se guarda en el userData del cuerpo).
 enum class TipoEntidad
@@ -51,13 +68,17 @@ enum class TipoEvento
     NaveEvoluciono,     // valor = TipoNave nueva
     ArmaMejorada,       // valor = TipoBala nueva
     Pausa,              // valor = 1 si quedó pausado, 0 si se reanudó
-    Dash,               // x, y = dónde arrancó el impulso
+    Nitro,              // x, y = dónde arrancó el nitro
     DisparoEnemigo,     // x, y = de dónde salió
     GameOver,
     Victoria,           // valor = puntos finales (ya con el bono por vidas)
     PickupRecogido,     // x, y = dónde; valor = TipoPickup
     PickupSoltado,      // x, y = dónde apareció; valor = TipoPickup
-    Combo               // valor = multiplicador nuevo (2, 3 o 4) cuando sube
+    Combo,              // valor = multiplicador nuevo (2, 3 o 4) cuando sube
+    SaltoHiperespacio,  // empieza el salto al sector siguiente; valor = sector al que se va
+    ArmaDesbloqueada,   // valor = TipoArma que se desbloqueó por puntos
+    CambioArma,         // valor = TipoArma elegida
+    SectorBloqueado     // llegaste arriba pero quedan naves; valor = cuántas faltan
 };
 
 // Lo que suelta un enemigo al morir. Dura poco (reglas::VIDA_PICKUP) y se junta pasando por encima.
@@ -76,6 +97,16 @@ struct Pickup
     double x = 0.0;          // metros
     double y = 0.0;
     double vida = 0.0;       // segundos que le quedan
+};
+
+// El rayo láser en este cuadro: un segmento desde la punta del cañón (metros).
+struct RayoLaser
+{
+    bool activo = false;
+    double x0 = 0.0;
+    double y0 = 0.0;
+    double x1 = 0.0;
+    double y1 = 0.0;
 };
 
 struct EventoModelo

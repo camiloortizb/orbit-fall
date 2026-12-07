@@ -11,8 +11,12 @@ struct Entrada
     bool derecha = false;     // flecha derecha o D
     bool arriba = false;      // flecha arriba o W
     bool abajo = false;       // flecha abajo o S
-    bool disparar = false;    // clic izquierdo o barra espaciadora
-    bool dash = false;        // Shift: impulso corto
+    bool disparar = false;    // clic izquierdo (mantener = ráfaga) o barra espaciadora
+    bool nitro = false;       // Shift: nitro (empujón largo de velocidad)
+    int armaElegida = -1;     // 1-4 (fila de números o teclado numérico) -> 0..3; -1 = ninguna
+    bool siguienteArma = false;   // Q: la próxima arma desbloqueada
+    int rueda = 0;            // rueda del mouse en este cuadro: +1 arriba (anterior), -1 abajo (siguiente)
+    bool controles = false;   // T: pantalla de controles (desde el menú)
     bool misil = false;       // clic derecho o E: misil teledirigido (solo Nave 3)
     bool pausa = false;       // P
     bool salir = false;       // Escape: pide confirmación y guarda antes de cerrar

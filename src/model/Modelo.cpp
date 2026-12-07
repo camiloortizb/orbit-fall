@@ -70,6 +70,13 @@ void Modelo::reiniciar()
     combo = 0;
     tiempoCombo = 0.0;
     tiempoSinDanio = 0.0;
+    enfriamientoTotal = reglas::ENFRIAMIENTO_DISPARO;
+    arsenal.reiniciar();
+    generadosEnSector = 0;
+    saltoRestante = 0.0;
+    avisoBloqueo = false;
+    rayoVisible = 0.0;
+    hayMira = false;
     jugador->evolucionar(TipoNave::Nivel1);
     jugador->reaparecer(xInicial(), yInicial());
 }
@@ -87,6 +94,7 @@ void Modelo::cargarPartida(const DatosPartida & datosLeidos)
     proximoJefe = (puntos / reglas::PUNTOS_ENTRE_JEFES + 1) * reglas::PUNTOS_ENTRE_JEFES;
     empezarSector(datos.sector);
     combustible = datos.combustible;
+    arsenal.sincronizar(puntos);   // las armas ya ganadas vienen desbloqueadas (sin cartel)
 }
 
 void Modelo::setAparicionesActivas(bool activas)
@@ -124,7 +132,7 @@ void Modelo::sumarPuntosParaPrueba(long long cantidad)
 
 void Modelo::mover(double dx, double dy)
 {
-    if (pausado || gameOver || victoria)
+    if (!puedeActuar())
     {
         jugador->setDireccion(0.0, 0.0);
         return;
@@ -138,6 +146,9 @@ void Modelo::apuntarA(double x, double y)
     {
         return;
     }
+    hayMira = true;   // desde ahora los disparos van exacto hacia la mira
+    miraX = x;
+    miraY = y;
     double dx = x - jugador->getX();
     double dy = y - jugador->getY();
     if (dx * dx + dy * dy > 0.25)   // si el mouse está encima de la nave, no cambia
@@ -148,6 +159,7 @@ void Modelo::apuntarA(double x, double y)
 
 void Modelo::apuntarSegunMovimiento()
 {
+    hayMira = false;   // sin mouse: se dispara hacia donde mira la nariz
     b2Vec2 direccion = jugador->getDireccion();
     if (direccion.Length() > 1e-4f)
     {
@@ -155,34 +167,93 @@ void Modelo::apuntarSegunMovimiento()
     }
 }
 
-void Modelo::dash()
+void Modelo::nitro()
 {
-    if (pausado || gameOver || victoria || combustible < reglas::COSTO_DASH)
+    if (!puedeActuar() || combustible < reglas::COSTO_NITRO)
     {
         return;
     }
-    if (jugador->intentarDash())
+    if (jugador->intentarNitro())
     {
-        combustible -= reglas::COSTO_DASH;
-        invulnerable = std::max(invulnerable, reglas::DURACION_DASH);   // el dash atraviesa balas
-        emitir(TipoEvento::Dash, jugador->getX(), jugador->getY());
+        combustible -= reglas::COSTO_NITRO;
+        invulnerable = std::max(invulnerable, reglas::INVULNERABLE_NITRO);   // al arrancar atraviesa balas
+        emitir(TipoEvento::Nitro, jugador->getX(), jugador->getY());
     }
+}
+
+bool Modelo::puedeActuar() const
+{
+    return !pausado && !gameOver && !victoria && saltoRestante <= 0.0;
+}
+
+double Modelo::anguloDeDisparo() const
+{
+    // Puntería precisa: con el mouse, la bala sale de la punta del cañón EXACTO hacia la mira,
+    // aunque la nariz todavía esté terminando de girar (el giro es suave).
+    if (hayMira)
+    {
+        double dx = miraX - jugador->getPuntaX();
+        double dy = miraY - jugador->getPuntaY();
+        double minimo = reglas::DISTANCIA_MINIMA_MIRA;
+        if (std::isfinite(dx) && std::isfinite(dy) && dx * dx + dy * dy > minimo * minimo)
+        {
+            return std::atan2(dx, -dy);
+        }
+    }
+    return jugador->getAngulo();
 }
 
 void Modelo::disparar()
 {
-    if (pausado || gameOver || victoria || enfriamientoDisparo > 0.0
-        || static_cast<int>(balas.size()) >= reglas::MAXIMO_BALAS)
+    if (!puedeActuar())
     {
         return;
     }
+    double angulo = anguloDeDisparo();
+    TipoArma elegida = arsenal.getSeleccionada();
+    if (elegida == TipoArma::Rayo)
+    {
+        // Mientras mantenés el clic el rayo se ve (y sigue a la mira); el daño va por pulsos.
+        rayoVisible = reglas::RAYO_VISIBLE;
+        rayoAngulo = angulo;
+    }
+    if (enfriamientoDisparo > 0.0)
+    {
+        return;
+    }
+    int balasLibres = reglas::MAXIMO_BALAS - static_cast<int>(balas.size());
     // Cada nave tiene su cadencia; con el plasma (más daño) se dispara un poco más lento.
-    enfriamientoDisparo = jugador->getEnfriamientoDisparo() * (arma == TipoBala::Plasma ? 1.25 : 1.0);
-
+    double esperaCanon = jugador->getEnfriamientoDisparo() * (arma == TipoBala::Plasma ? 1.25 : 1.0);
     double x = jugador->getPuntaX();
     double y = jugador->getPuntaY();
-    double angulo = jugador->getAngulo();
 
+    switch (elegida)
+    {
+        case TipoArma::Rayo:
+            dispararRayo(angulo);
+            break;
+        case TipoArma::Orbe:
+            if (balasLibres < 1) return;
+            balas.push_back(std::make_unique<Bullet>(mundo, x, y, angulo, TipoBala::Orbe, true));
+            emitir(TipoEvento::Disparo, x, y, static_cast<int>(TipoBala::Orbe));
+            break;
+        case TipoArma::Multibala:
+            if (balasLibres < reglas::BALAS_MULTIBALA) return;
+            dispararMultibala(angulo);
+            break;
+        case TipoArma::Canon:
+            if (balasLibres < (arma == TipoBala::Doble ? 2 : 1)) return;
+            dispararCanon(angulo);
+            break;
+    }
+    enfriamientoDisparo = Arsenal::enfriamientoDe(elegida, esperaCanon);
+    enfriamientoTotal = enfriamientoDisparo;
+}
+
+void Modelo::dispararCanon(double angulo)
+{
+    double x = jugador->getPuntaX();
+    double y = jugador->getPuntaY();
     if (arma == TipoBala::Doble)
     {
         // Dos balas, una a cada lado de la punta.
@@ -196,13 +267,84 @@ void Modelo::disparar()
     {
         balas.push_back(std::make_unique<Bullet>(mundo, x, y, angulo, arma, true));
     }
-
     emitir(TipoEvento::Disparo, x, y, static_cast<int>(arma));
+}
+
+void Modelo::dispararRayo(double angulo)
+{
+    // Instantáneo (hitscan): un segmento desde la punta; le pega a TODOS los enemigos que toca.
+    double x0 = jugador->getPuntaX();
+    double y0 = jugador->getPuntaY();
+    double x1 = x0 + std::sin(angulo) * reglas::ALCANCE_RAYO;
+    double y1 = y0 - std::cos(angulo) * reglas::ALCANCE_RAYO;
+    for (auto & enemigo : enemigos)
+    {
+        if (enemigo->estaDestruida())
+        {
+            continue;
+        }
+        double distancia = geo::distanciaASegmento(enemigo->getX(), enemigo->getY(), x0, y0, x1, y1);
+        if (distancia <= enemigo->getRadio() + reglas::ANCHO_RAYO)
+        {
+            if (enemigo->recibirDanio(reglas::DANIO_RAYO))
+            {
+                derribar(*enemigo);
+            }
+        }
+    }
+    emitir(TipoEvento::Disparo, x0, y0, static_cast<int>(TipoBala::Rayo));
+}
+
+void Modelo::dispararMultibala(double angulo)
+{
+    // Abanico parejo de BALAS_MULTIBALA balas, centrado en la mira.
+    double x = jugador->getPuntaX();
+    double y = jugador->getPuntaY();
+    int cantidad = reglas::BALAS_MULTIBALA;
+    for (int i = 0; i < cantidad; i++)
+    {
+        double fraccion = cantidad > 1 ? static_cast<double>(i) / (cantidad - 1) - 0.5 : 0.0;
+        double desvio = fraccion * reglas::ABANICO_MULTIBALA;
+        balas.push_back(std::make_unique<Bullet>(mundo, x, y, angulo + desvio, TipoBala::Multibala, true));
+    }
+    emitir(TipoEvento::Disparo, x, y, static_cast<int>(TipoBala::Multibala));
+}
+
+void Modelo::seleccionarArma(TipoArma nueva)
+{
+    if (gameOver || victoria || nueva == arsenal.getSeleccionada())
+    {
+        return;
+    }
+    if (arsenal.seleccionar(nueva))
+    {
+        emitir(TipoEvento::CambioArma, 0.0, 0.0, static_cast<int>(nueva));
+    }
+}
+
+void Modelo::siguienteArma()
+{
+    TipoArma antes = arsenal.getSeleccionada();
+    arsenal.siguiente();
+    if (arsenal.getSeleccionada() != antes)
+    {
+        emitir(TipoEvento::CambioArma, 0.0, 0.0, static_cast<int>(arsenal.getSeleccionada()));
+    }
+}
+
+void Modelo::anteriorArma()
+{
+    TipoArma antes = arsenal.getSeleccionada();
+    arsenal.anterior();
+    if (arsenal.getSeleccionada() != antes)
+    {
+        emitir(TipoEvento::CambioArma, 0.0, 0.0, static_cast<int>(arsenal.getSeleccionada()));
+    }
 }
 
 void Modelo::dispararMisil()
 {
-    if (pausado || gameOver || victoria || !tieneMisil() || enfriamientoMisil > 0.0
+    if (!puedeActuar() || !tieneMisil() || enfriamientoMisil > 0.0
         || static_cast<int>(balas.size()) >= reglas::MAXIMO_BALAS)
     {
         return;
@@ -239,6 +381,20 @@ void Modelo::actualizar(double dt)
     }
     dt = std::min(dt, reglas::DT_MAXIMO);
 
+    // Salto al hiperespacio: el mundo queda quieto (la Vista estira las estrellas) y al final
+    // arranca el sector nuevo.
+    if (saltoRestante > 0.0)
+    {
+        saltoRestante -= dt;
+        if (saltoRestante <= 0.0)
+        {
+            saltoRestante = 0.0;
+            empezarSector(sector + 1);
+        }
+        return;
+    }
+
+    rayoVisible = std::max(0.0, rayoVisible - dt);
     enfriamientoDisparo = std::max(0.0, enfriamientoDisparo - dt);
     enfriamientoMisil = std::max(0.0, enfriamientoMisil - dt);
     invulnerable = std::max(0.0, invulnerable - dt);
@@ -287,6 +443,7 @@ void Modelo::actualizar(double dt)
 
     mundo.Step(static_cast<float>(dt), 8, 3);
     limitarAlMapa();
+    limitarEnemigosAlMapa();
 
     resolverChoques();
     borrarDestruidos();
@@ -316,6 +473,7 @@ void Modelo::agregarEnemigo(double x, double y, TipoEnemigo tipo)
     std::uniform_int_distribution<unsigned int> semilla(1, 100000);
     enemigos.push_back(std::make_unique<Enemy>(mundo, x, y, tipo, semilla(azar)));
     enemigos.back()->setFactorCadencia(reglas::FACTOR_CADENCIA_ENEMIGA[sector - 1]);
+    generadosEnSector++;   // cuenta para el cupo del sector (también las invocaciones del jefe)
 }
 
 int Modelo::getMaximoEnPantalla() const
@@ -334,9 +492,11 @@ int Modelo::enemigosPorOleada() const
 void Modelo::lanzarOleada()
 {
     int lugar = getMaximoEnPantalla() - static_cast<int>(enemigos.size());
+    int cupo = reglas::BAJAS_POR_SECTOR - generadosEnSector;   // naves del sector que faltan aparecer
+    lugar = std::min(lugar, cupo);
     if (lugar <= 0)
     {
-        return;   // ya hay bastantes: esta oleada se saltea (y no cuenta para la rampa)
+        return;   // ya hay bastantes (o ya salieron todas las del sector): no cuenta para la rampa
     }
 
     // Qué trae la oleada: jefe cada PUNTOS_ENTRE_JEFES puntos (si no hay otro vivo),
@@ -436,10 +596,11 @@ void Modelo::actualizarEnemigos(double dt)
             invocaciones.push_back({enemigo->getX() + (i == 0 ? -3.0 : 3.0), enemigo->getY() + 1.0});
         }
 
-        // Muy lejos del jugador (lo dejaste atrás): desaparece sin dar puntos.
+        // Muy lejos del jugador (lo dejaste atrás): no desaparece (hay que derribarlas a todas),
+        // vuelve a entrar justo afuera de la pantalla, del mismo lado por donde se fue.
         if ((percepcion.posicion - posicionJugador).Length() > reglas::DISTANCIA_DESAPARECER)
         {
-            enemigo->marcarDestruida();
+            traerDeVuelta(*enemigo);
         }
     }
 
@@ -478,7 +639,14 @@ void Modelo::resolverChoques()
         {
             Enemy * enemigo = static_cast<Enemy *>(a);
             Bullet * bala = static_cast<Bullet *>(b);
-            bala->marcarDestruida();
+            if (bala->esPerforante())
+            {
+                bala->registrarGolpe();   // el orbe sigue de largo (hasta GOLPES_ORBE enemigos)
+            }
+            else
+            {
+                bala->marcarDestruida();
+            }
             // Retroceso: el enemigo se va un poco hacia donde iba la bala.
             b2Vec2 empuje = geo::normalizar(bala->getCuerpo()->GetLinearVelocity());
             enemigo->empujar(static_cast<float>(reglas::EMPUJE_GOLPE_ENEMIGO) * empuje);
@@ -742,6 +910,40 @@ void Modelo::limitarAlMapa()
     }
 }
 
+void Modelo::limitarEnemigosAlMapa()
+{
+    // Ningún enemigo puede quedar fuera del mapa (ahí las balas no llegan y el sector no se podría ganar).
+    for (auto & enemigo : enemigos)
+    {
+        b2Body * cuerpo = enemigo->getCuerpo();
+        b2Vec2 posicion = cuerpo->GetPosition();
+        b2Vec2 velocidad = cuerpo->GetLinearVelocity();
+        float minimoX = 1.0f;
+        float maximoX = static_cast<float>(ancho - 1.0);
+        float minimoY = 1.0f;
+        float maximoY = static_cast<float>(largo - 1.0);
+        bool corregido = false;
+        if (posicion.x < minimoX) { posicion.x = minimoX; velocidad.x = std::max(0.0f, velocidad.x); corregido = true; }
+        if (posicion.x > maximoX) { posicion.x = maximoX; velocidad.x = std::min(0.0f, velocidad.x); corregido = true; }
+        if (posicion.y < minimoY) { posicion.y = minimoY; velocidad.y = std::max(0.0f, velocidad.y); corregido = true; }
+        if (posicion.y > maximoY) { posicion.y = maximoY; velocidad.y = std::min(0.0f, velocidad.y); corregido = true; }
+        if (corregido)
+        {
+            cuerpo->SetTransform(posicion, cuerpo->GetAngle());
+            cuerpo->SetLinearVelocity(velocidad);
+        }
+    }
+}
+
+void Modelo::traerDeVuelta(Enemy & enemigo)
+{
+    b2Vec2 jugadorPosicion(static_cast<float>(jugador->getX()), static_cast<float>(jugador->getY()));
+    double angulo = geo::anguloHacia(jugadorPosicion, enemigo.getCuerpo()->GetPosition());
+    b2Vec2 punto = puntoDeAparicion(angulo);
+    enemigo.getCuerpo()->SetTransform(punto, enemigo.getCuerpo()->GetAngle());
+    enemigo.getCuerpo()->SetLinearVelocity(b2Vec2(0.0f, 0.0f));
+}
+
 // ---------------------------------------------------------------- progreso
 
 double Modelo::getProgresoSector() const
@@ -761,6 +963,10 @@ void Modelo::empezarSector(int nuevo)
     pickups.clear();
     listener.choques.clear();
     bajasEnSector = 0;
+    generadosEnSector = 0;
+    saltoRestante = 0.0;
+    avisoBloqueo = false;
+    rayoVisible = 0.0;
     combustible = reglas::COMBUSTIBLE_MAXIMO;
     tiempoOleada = reglas::PRIMERA_OLEADA;
     oleadasEnSector = 0;
@@ -769,9 +975,81 @@ void Modelo::empezarSector(int nuevo)
     emitir(TipoEvento::CambioSector, 0.0, 0.0, sector);
 }
 
+int Modelo::getNavesRestantes() const
+{
+    int vivas = static_cast<int>(std::count_if(enemigos.begin(), enemigos.end(),
+                                               [](const auto & e) { return !e->estaDestruida(); }));
+    int sinAparecer = aparicionesActivas ? std::max(0, reglas::BAJAS_POR_SECTOR - generadosEnSector) : 0;
+    return vivas + sinAparecer;
+}
+
+int Modelo::getNavesDelSector() const { return reglas::BAJAS_POR_SECTOR; }
+
+bool Modelo::llegoALaSalida() const
+{
+    return jugador->getY() <= reglas::DISTANCIA_LLEGADA;
+}
+
+bool Modelo::sectorCompleto() const
+{
+    // Regla anti "pasar de largo": con naves vivas (o por aparecer) nunca se completa.
+    // Despejado, se completa al derribar el cupo entero o al llegar arriba (si no hay oleadas, p. ej. en tests).
+    if (getNavesRestantes() > 0)
+    {
+        return false;
+    }
+    return llegoALaSalida() || (aparicionesActivas && generadosEnSector >= reglas::BAJAS_POR_SECTOR);
+}
+
+bool Modelo::estaEnSalto() const { return saltoRestante > 0.0; }
+
+double Modelo::getSalto01() const
+{
+    return saltoRestante > 0.0 ? std::clamp(1.0 - saltoRestante / reglas::DURACION_SALTO, 0.0, 1.0) : 0.0;
+}
+
+void Modelo::empezarSalto()
+{
+    saltoRestante = reglas::DURACION_SALTO;
+    jugador->detener();
+    for (auto & bala : balas) bala->marcarDestruida();   // nada de balas en el viaje
+    borrarDestruidos();
+    pickups.clear();
+    rayoVisible = 0.0;
+    emitir(TipoEvento::SaltoHiperespacio, jugador->getX(), jugador->getY(), sector + 1);
+}
+
+void Modelo::revisarArmas()
+{
+    for (TipoArma nueva : arsenal.actualizarDesbloqueos(puntos))
+    {
+        emitir(TipoEvento::ArmaDesbloqueada, 0.0, 0.0, static_cast<int>(nueva));
+    }
+}
+
 void Modelo::revisarProgreso()
 {
-    if (getProgresoSector() >= 1.0)
+    revisarArmas();
+    if (saltoRestante > 0.0)
+    {
+        return;   // ya está saltando al sector siguiente
+    }
+
+    // Llegaste arriba pero quedan naves: se avisa una vez (vuelve a avisar si bajás y volvés a subir).
+    if (llegoALaSalida() && getNavesRestantes() > 0)
+    {
+        if (!avisoBloqueo)
+        {
+            avisoBloqueo = true;
+            emitir(TipoEvento::SectorBloqueado, jugador->getX(), jugador->getY(), getNavesRestantes());
+        }
+    }
+    else if (jugador->getY() > reglas::DISTANCIA_LLEGADA + 6.0)
+    {
+        avisoBloqueo = false;
+    }
+
+    if (sectorCompleto())
     {
         if (sector >= reglas::SECTOR_MAXIMO)
         {
@@ -784,7 +1062,7 @@ void Modelo::revisarProgreso()
             emitir(TipoEvento::Victoria, 0.0, 0.0, puntos);
             return;
         }
-        empezarSector(sector + 1);
+        empezarSalto();   // el sector nuevo arranca cuando termina el salto (ver actualizar)
     }
 
     TipoNave nave = jugador->getNave();
@@ -859,6 +1137,24 @@ int Modelo::getMultiplicador() const
     return std::clamp(1 + combo / reglas::BAJAS_POR_MULTIPLICADOR, 1, reglas::MULTIPLICADOR_MAXIMO);
 }
 TipoBala Modelo::getArma() const { return arma; }
+TipoArma Modelo::getArmaSeleccionada() const { return arsenal.getSeleccionada(); }
+const Arsenal & Modelo::getArsenal() const { return arsenal; }
+
+double Modelo::getArmaLista01() const
+{
+    return enfriamientoTotal > 0.0 ? std::clamp(1.0 - enfriamientoDisparo / enfriamientoTotal, 0.0, 1.0) : 1.0;
+}
+
+RayoLaser Modelo::getRayo() const
+{
+    RayoLaser rayo;
+    rayo.activo = rayoVisible > 0.0 && puedeActuar() && arsenal.getSeleccionada() == TipoArma::Rayo;
+    rayo.x0 = jugador->getPuntaX();
+    rayo.y0 = jugador->getPuntaY();
+    rayo.x1 = rayo.x0 + std::sin(rayoAngulo) * reglas::ALCANCE_RAYO;
+    rayo.y1 = rayo.y0 - std::cos(rayoAngulo) * reglas::ALCANCE_RAYO;
+    return rayo;
+}
 double Modelo::getAncho() const { return ancho; }
 double Modelo::getLargo() const { return largo; }
 

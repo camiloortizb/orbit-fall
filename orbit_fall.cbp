@@ -104,6 +104,8 @@
 		<Unit filename="src/view/Background.h" />
 		<Unit filename="src/view/Estrellas.cpp" />
 		<Unit filename="src/view/Estrellas.h" />
+		<Unit filename="src/view/PantallaBienvenida.cpp" />
+		<Unit filename="src/view/PantallaBienvenida.h" />
 		<Unit filename="src/view/Rutas.h" />
 		<Unit filename="src/view/Vista.cpp" />
 		<Unit filename="src/view/Vista.h" />
@@ -112,6 +114,14 @@
 			<Option target="Juego-Release" />
 		</Unit>
 		<Unit filename="src/controller/Game.h">
+			<Option target="Juego-Debug" />
+			<Option target="Juego-Release" />
+		</Unit>
+		<Unit filename="src/model/Arsenal.cpp">
+			<Option target="Juego-Debug" />
+			<Option target="Juego-Release" />
+		</Unit>
+		<Unit filename="src/model/Arsenal.h">
 			<Option target="Juego-Debug" />
 			<Option target="Juego-Release" />
 		</Unit>

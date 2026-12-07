@@ -19,3 +19,7 @@ Thumbs.db
 .DS_Store
 *.log
 *.tmp
+
+# Respaldos y paquetes (quedan fuera del repo)
+*.zip
+

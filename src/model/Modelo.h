@@ -10,6 +10,7 @@
 #include "Player.h"
 #include "Enemy.h"
 #include "Bullet.h"
+#include "Arsenal.h"
 #include "Constantes.h"
 
 // Box2D avisa los choques en medio de Step(); acá solo los anotamos
@@ -29,7 +30,9 @@ class ListenerContactos : public b2ContactListener
 //
 // Mundo: cada sector es un mapa de ancho x largo metros (más grande que la pantalla).
 // El jugador arranca abajo y avanza hacia arriba; no hay "envoltura": los bordes frenan.
-// El sector se completa al llegar arriba o al derribar BAJAS_POR_SECTOR enemigos.
+// Cada sector trae BAJAS_POR_SECTOR naves y hay que derribarlas TODAS para avanzar
+// (llegar arriba con naves vivas no alcanza: se avisa con SectorBloqueado).
+// Al completarlo hay un salto al hiperespacio (DURACION_SALTO) y después arranca el sector nuevo.
 class Modelo
 {
     private:
@@ -65,6 +68,7 @@ class Modelo
         TipoBala arma = TipoBala::Laser;
 
         double enfriamientoDisparo = 0.0;
+        double enfriamientoTotal = reglas::ENFRIAMIENTO_DISPARO;   // el del último disparo (para la mira)
         double enfriamientoMisil = 0.0;
         double armaExtra = 0.0;          // s que le quedan al pickup de arma
         double tiempoOleada = reglas::PRIMERA_OLEADA;
@@ -73,6 +77,17 @@ class Modelo
         int combo = 0;                   // bajas seguidas
         double tiempoCombo = 0.0;        // s que quedan para seguir el combo
         std::mt19937 azar;
+
+        // --- Ronda 3 ---
+        Arsenal arsenal;                 // armas elegibles (1-4) y desbloqueos por puntos
+        int generadosEnSector = 0;       // naves que ya aparecieron en este sector (cupo: BAJAS_POR_SECTOR)
+        double saltoRestante = 0.0;      // > 0 durante el salto al hiperespacio
+        bool avisoBloqueo = false;       // ya se avisó que llegaste arriba con naves vivas
+        double rayoVisible = 0.0;        // s que le quedan al rayo láser dibujado
+        double rayoAngulo = 0.0;
+        bool hayMira = false;            // el jugador apunta con el mouse (miraX, miraY en metros)
+        double miraX = 0.0;
+        double miraY = 0.0;
 
         void lanzarOleada();
         b2Vec2 puntoDeAparicion(double angulo) const;
@@ -91,7 +106,17 @@ class Modelo
         void borrarDestruidos();
         void limitarAlMapa();
         void revisarProgreso();
+        void revisarArmas();
+        bool sectorCompleto() const;
+        void empezarSalto();
         void empezarSector(int nuevo);
+        bool puedeActuar() const;                  // ni pausa, ni fin de partida, ni salto
+        double anguloDeDisparo() const;            // exacto hacia la mira (si hay), si no hacia la nariz
+        void dispararCanon(double angulo);
+        void dispararRayo(double angulo);
+        void dispararMultibala(double angulo);
+        void traerDeVuelta(Enemy & enemigo);       // un enemigo que quedó muy lejos vuelve a entrar
+        void limitarEnemigosAlMapa();
         void emitir(TipoEvento tipo, double x = 0.0, double y = 0.0, int valor = 0);
         bool fueraDelMapa(const Entidad & entidad, double margen) const;
         double xInicial() const;
@@ -105,9 +130,12 @@ class Modelo
         void mover(double dx, double dy);            // -1..1 en cada eje, direcciones de pantalla
         void apuntarA(double x, double y);           // punto del mundo (mouse), en metros
         void apuntarSegunMovimiento();               // sin mouse: la nariz mira hacia donde vas
-        void dash();
-        void disparar();
+        void nitro();                                // Shift
+        void disparar();                             // el arma elegida (respeta su cadencia)
         void dispararMisil();                        // clic derecho (solo la Nave 3)
+        void seleccionarArma(TipoArma arma);         // teclas 1-4 (si está bloqueada, no hace nada)
+        void siguienteArma();                        // Q / rueda: recorre solo las desbloqueadas
+        void anteriorArma();
         void alternarPausa();
         void actualizar(double dt);
         void reiniciar();
@@ -137,11 +165,20 @@ class Modelo
         double getCasco() const;         // 0 a 100
         double getEscudo() const;        // 0 a 50
         double getProgresoSector() const;   // 0 a 1 (lo que más avanzó: distancia o bajas)
+        int getNavesRestantes() const;      // vivas + las que todavía no aparecieron (0 = sector despejado)
+        int getNavesDelSector() const;      // el cupo del sector (BAJAS_POR_SECTOR)
+        bool llegoALaSalida() const;        // está arriba del todo (la "salida" del sector)
+        bool estaEnSalto() const;           // salto al hiperespacio en curso
+        double getSalto01() const;          // 0 al empezar el salto, 1 al llegar al sector nuevo
         bool estaInvulnerable() const;
         bool estaPausado() const;
         bool esGameOver() const;
         bool esVictoria() const;
-        TipoBala getArma() const;         // la que dispara ahora (la de la nave, o una mejor con el pickup)
+        TipoBala getArma() const;         // la del cañón (la de la nave, o una mejor con el pickup)
+        TipoArma getArmaSeleccionada() const;
+        const Arsenal & getArsenal() const;
+        double getArmaLista01() const;    // 0 a 1: 1 = el arma elegida puede disparar ya
+        RayoLaser getRayo() const;        // el rayo láser de este cuadro (activo = se dibuja)
         double getArmaExtra01() const;    // 0 a 1: cuánto le queda al pickup de arma
         bool tieneMisil() const;          // Nave 3
         double getMisilListo() const;     // 0 a 1

@@ -52,10 +52,11 @@ y ejecutar con la carpeta `orbit_fall` como directorio de trabajo (por los `asse
 
 ## Teclas
 
-- WASD o flechas: mover. Mouse: apuntar. Clic izquierdo o Espacio: disparar. Shift: dash.
+- WASD o flechas: mover. Mouse: apuntar. Clic izquierdo o Espacio: disparar. Shift: nitro. 1-4, Q o rueda del mouse: elegir arma.
 - Clic derecho o E: misil teledirigido (solo la Nave 3).
 - P: pausa (también se pausa sola si la ventana pierde el foco). Escape: confirmar salida (Enter o S guarda en `partida_guardada.txt` y sale; N cancela).
-- Menú: Enter juega, C continúa la partida guardada, Escape cierra. Game over y victoria: R o Enter juega de nuevo, Escape vuelve al menú.
+- Al abrir: bienvenida (Enter = controles, Esc = menú). Controles: Enter/Esc/T vuelven al menú.
+- Menú: Enter juega, T muestra los controles, C continúa la partida guardada, Escape cierra. Game over y victoria: R o Enter juega de nuevo, Escape vuelve al menú.
 
 ## Sin consola (targets de ventana)
 
@@ -82,6 +83,8 @@ El HUD usa `assets/fonts/Orbitron.ttf` (títulos) y `assets/fonts/ShareTechMono-
 ## Archivos nuevos en el proyecto
 
 `src/model/Geometria.h`, `src/model/IAEnemigo.h/.cpp` (solo targets Juego y tests.cbp) y `src/view/Estrellas.h/.cpp` (todos los targets) ya están agregados en los `.cbp`.
+
+Ronda 3: `src/model/Arsenal.h/.cpp` (armas por puntos; targets Juego y `tests.cbp`), `src/view/PantallaBienvenida.h/.cpp` (todos los targets) y `test/test_ronda3.cpp` (solo `tests.cbp`). También ya están en los `.cbp`.
 
 ## Qué target elegir
 

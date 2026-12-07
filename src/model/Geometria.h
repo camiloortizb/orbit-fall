@@ -120,6 +120,20 @@ namespace geo
         angulo = anguloHacia(origen, futuro);
         return true;
     }
+
+    // Distancia de un punto p al segmento a-b (para el rayo láser: ¿la línea toca al enemigo?).
+    // Proyecta p sobre la recta, recorta al segmento y mide. Si a == b, es la distancia a a.
+    inline double distanciaASegmento(double px, double py, double ax, double ay, double bx, double by)
+    {
+        double abx = bx - ax;
+        double aby = by - ay;
+        double largo2 = abx * abx + aby * aby;
+        double t = largo2 > 1e-12 ? ((px - ax) * abx + (py - ay) * aby) / largo2 : 0.0;
+        t = t < 0.0 ? 0.0 : (t > 1.0 ? 1.0 : t);
+        double dx = px - (ax + t * abx);
+        double dy = py - (ay + t * aby);
+        return std::sqrt(dx * dx + dy * dy);
+    }
 }
 
 #endif

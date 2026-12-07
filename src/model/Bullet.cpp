@@ -16,7 +16,7 @@ namespace
         b2Body * cuerpo = mundo.CreateBody(&definicion);
 
         b2CircleShape circulo;
-        circulo.m_radius = static_cast<float>(reglas::RADIO_BALA);
+        circulo.m_radius = static_cast<float>(Bullet::radioDe(tipo, delJugador));
         b2FixtureDef fixture;
         fixture.shape = &circulo;
         fixture.density = 0.1f;
@@ -33,11 +33,7 @@ namespace
         }
         cuerpo->CreateFixture(&fixture);
 
-        double velocidad = delJugador ? reglas::VELOCIDAD_BALA : reglas::VELOCIDAD_BALA_ENEMIGA;
-        if (delJugador && tipo == TipoBala::Misil)
-        {
-            velocidad = reglas::VELOCIDAD_MISIL;
-        }
+        double velocidad = Bullet::velocidadDe(tipo, delJugador);
         cuerpo->SetLinearVelocity(b2Vec2(static_cast<float>(std::sin(angulo) * velocidad),
                                          static_cast<float>(-std::cos(angulo) * velocidad)));
         return cuerpo;
@@ -50,9 +46,54 @@ Bullet::Bullet(b2World & mundo, double x, double y, double angulo,
       tipo(tipo),
       delJugador(delJugador),
       tipoEnemigo(tipoEnemigo),
-      tiempoRestante(!delJugador ? reglas::VIDA_BALA_ENEMIGA
-                                 : (tipo == TipoBala::Misil ? reglas::VIDA_MISIL : reglas::VIDA_BALA))
+      tiempoRestante(vidaDe(tipo, delJugador)),
+      golpesRestantes(delJugador && tipo == TipoBala::Orbe ? reglas::GOLPES_ORBE : 1)
 {
+}
+
+double Bullet::velocidadDe(TipoBala tipo, bool delJugador)
+{
+    if (!delJugador) return reglas::VELOCIDAD_BALA_ENEMIGA;
+    switch (tipo)
+    {
+        case TipoBala::Misil:     return reglas::VELOCIDAD_MISIL;
+        case TipoBala::Orbe:      return reglas::VELOCIDAD_ORBE;
+        case TipoBala::Multibala: return reglas::VELOCIDAD_MULTIBALA;
+        default:                  return reglas::VELOCIDAD_BALA;
+    }
+}
+
+double Bullet::radioDe(TipoBala tipo, bool delJugador)
+{
+    return (delJugador && tipo == TipoBala::Orbe) ? reglas::RADIO_ORBE : reglas::RADIO_BALA;
+}
+
+double Bullet::vidaDe(TipoBala tipo, bool delJugador)
+{
+    if (!delJugador) return reglas::VIDA_BALA_ENEMIGA;
+    switch (tipo)
+    {
+        case TipoBala::Misil:     return reglas::VIDA_MISIL;
+        case TipoBala::Orbe:      return reglas::VIDA_ORBE;
+        case TipoBala::Multibala: return reglas::VIDA_MULTIBALA;
+        default:                  return reglas::VIDA_BALA;
+    }
+}
+
+bool Bullet::esPerforante() const
+{
+    return delJugador && tipo == TipoBala::Orbe;
+}
+
+bool Bullet::registrarGolpe()
+{
+    golpesRestantes--;
+    if (golpesRestantes <= 0)
+    {
+        marcarDestruida();
+        return true;
+    }
+    return false;
 }
 
 double Bullet::getVelocidadX() const
@@ -125,6 +166,11 @@ int Bullet::getTipoEnemigo() const
 
 int Bullet::getDanio() const
 {
-    // Láser 1, Doble 1 (pero son dos balas), Plasma 2, Misil 4 (reglas::DANIO_BALA).
-    return delJugador ? reglas::DANIO_BALA[static_cast<int>(tipo)] : 1;
+    // Láser 1, Doble 1 (pero son dos balas), Plasma 2, Misil 4, Orbe 3, Multibala 2 (reglas::DANIO_BALA).
+    int indice = static_cast<int>(tipo);
+    if (!delJugador || indice < 0 || indice > static_cast<int>(TipoBala::Multibala))
+    {
+        return 1;
+    }
+    return reglas::DANIO_BALA[indice];
 }

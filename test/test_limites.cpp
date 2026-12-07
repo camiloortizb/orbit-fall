@@ -49,7 +49,7 @@ namespace
     }
 
     // Jugador automático simple: apunta al enemigo más cercano, dispara siempre, zigzaguea,
-    // sube despacio, hace dash cada tanto y tira misiles si puede. Determinista (sin azar propio).
+    // sube despacio, usa nitro cada tanto y tira misiles si puede. Determinista (sin azar propio).
     void pasoDelBot(Modelo & m, int cuadro)
     {
         const Player & j = m.getJugador();
@@ -69,7 +69,7 @@ namespace
         if (cercano != nullptr) m.apuntarA(cercano->getX(), cercano->getY());
         else m.apuntarSegunMovimiento();
         m.disparar();
-        if (cuadro % 150 == 0) m.dash();
+        if (cuadro % 150 == 0) m.nitro();
         if (cuadro % 40 == 0) m.dispararMisil();
     }
 
@@ -156,16 +156,23 @@ TEST(Estres, conElTiempoLasBalasSeLimpianSolas)
     CHECK_EQ(m.getBalas().size(), 0u);
 }
 
-TEST(Estres, losEnemigosQueQuedanMuyLejosDesaparecen)
+// Ronda 3: antes el enemigo lejano desaparecía; ahora hay que derribar a todas las naves del sector,
+// así que vuelve a entrar justo afuera de la pantalla (del mismo lado) y sigue contando como "restante".
+TEST(Estres, losEnemigosQueQuedanMuyLejosVuelvenAEntrar)
 {
     Modelo m(reglas::ANCHO_MUNDO, reglas::LARGO_SECTOR, 3);
     m.setAparicionesActivas(false);
-    m.agregarEnemigoParaPrueba(m.getJugador().getX(), m.getJugador().getY() - reglas::DISTANCIA_DESAPARECER - 5.0,
-                               TipoEnemigo::Basico);
+    double jx = m.getJugador().getX(), jy = m.getJugador().getY();
+    m.agregarEnemigoParaPrueba(jx, jy - reglas::DISTANCIA_DESAPARECER - 5.0, TipoEnemigo::Basico);
     m.actualizar(PASO);
     m.actualizar(PASO);
-    CHECK_EQ(m.getEnemigos().size(), 0u);
-    CHECK_EQ(m.getPuntos(), 0);   // irse no da puntos
+    REQUIRE_EQ(m.getEnemigos().size(), 1u);
+    const Enemy & e = *m.getEnemigos().front();
+    double distancia = std::hypot(e.getX() - jx, e.getY() - jy);
+    CHECK_LT(distancia, reglas::DISTANCIA_APARICION + 1.0);
+    CHECK_LT(e.getY(), jy);                 // volvió por arriba, por donde se había ido
+    CHECK_EQ(m.getPuntos(), 0);             // irse no da puntos
+    CHECK_EQ(m.getNavesRestantes(), 1);     // y sigue faltando derribarla
 }
 
 // ---------------------------------------------------------------- entradas extremas
@@ -218,35 +225,36 @@ TEST(Extremos, todasLasTeclasALaVezYEntradasLocas)
         m.apuntarSegunMovimiento();
         m.disparar();
         m.dispararMisil();
-        m.dash();
+        m.nitro();
         if (c % 50 == 0) { m.alternarPausa(); m.alternarPausa(); }
         m.actualizar(PASO);
         if (!estadoSano(m)) sano = false;
         double v = std::hypot(m.getJugador().getVelocidadX(), m.getJugador().getVelocidadY());
-        if (!m.getJugador().enDash() && v > reglas::VELOCIDAD_DASH + 0.01) sano = false;
+        // Ni con nitro (y un golpe encima) pasa del máximo de la nave más rápida x FACTOR_NITRO.
+        if (v > reglas::VELOCIDAD_NAVE[2] * reglas::FACTOR_NITRO + reglas::EMPUJE_GOLPE_JUGADOR + 0.01) sano = false;
     }
     CHECK_TRUE(sano);
 }
 
-TEST(Extremos, spamDeDashSinCombustibleNoHaceNadaNiBajaDeCero)
+TEST(Extremos, spamDeNitroSinCombustibleNoHaceNadaNiBajaDeCero)
 {
     Modelo m(reglas::ANCHO_MUNDO, reglas::LARGO_SECTOR, 3);
     m.setAparicionesActivas(false);
-    int dashes = 0;
+    int nitros = 0;
     for (int c = 0; c < 60 * 30; c++)
     {
         m.mover(c % 120 < 60 ? 1 : -1, 0);
-        m.dash();
+        m.nitro();
         m.actualizar(PASO);
-        for (const auto & e : m.getEventos()) if (e.tipo == TipoEvento::Dash) dashes++;
+        for (const auto & e : m.getEventos()) if (e.tipo == TipoEvento::Nitro) nitros++;
         m.limpiarEventos();
         CHECK_GE(m.getCombustible(), 0.0);
     }
-    // Con 100 de combustible y 12 por dash, como mucho 8 dashes (más lo que se gasta moviéndose).
-    CHECK_LE(dashes, static_cast<int>(reglas::COMBUSTIBLE_MAXIMO / reglas::COSTO_DASH));
-    CHECK_LT(m.getCombustible(), reglas::COSTO_DASH);
+    // Con 100 de combustible y 15 por nitro, como mucho 6 nitros (más lo que se gasta moviéndose).
+    CHECK_LE(nitros, static_cast<int>(reglas::COMBUSTIBLE_MAXIMO / reglas::COSTO_NITRO));
+    CHECK_LT(m.getCombustible(), reglas::COSTO_NITRO);
     m.limpiarEventos();
-    m.dash();
+    m.nitro();
     CHECK_EQ(m.getEventos().size(), 0u);
 }
 
@@ -287,7 +295,7 @@ TEST(Bordes, laNaveNoSaleDelMapaPorNingunaEsquina)
         for (int c = 0; c < 60 * 6; c++)
         {
             m.mover(d[0], d[1]);
-            if (c % 80 == 0) m.dash();
+            if (c % 80 == 0) m.nitro();
             m.actualizar(PASO);
         }
         const Player & j = m.getJugador();
@@ -311,7 +319,7 @@ TEST(Bordes, sinVidasEsGameOverYReiniciarDejaTodoComoNuevo)
     CHECK_EQ(m.getVidas(), 0);
     int puntos = m.getPuntos();
     m.disparar();
-    m.dash();
+    m.nitro();
     m.alternarPausa();
     for (int c = 0; c < 60; c++) m.actualizar(PASO);
     CHECK_EQ(m.getPuntos(), puntos);

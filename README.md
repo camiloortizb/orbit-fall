@@ -17,18 +17,20 @@ Pilotás una nave por tres sectores del espacio, sobre fondos reales de la NASA.
 
 ## Características
 
-- 3 sectores con dificultad progresiva (cantidad de enemigos, cadencia de tiro y tope en pantalla por sector).
+- 3 sectores con dificultad progresiva (cantidad de enemigos, cadencia de tiro y tope en pantalla por sector). Para pasar de sector hay que **derribar todas las naves** (25 por sector); después viene un **salto al hiperespacio** (estrellas que se estiran en líneas de luz y flash blanco).
+- Pantalla de **bienvenida** animada y pantalla de **controles** (se puede saltear).
 - Mapa más grande que la pantalla, **sin envoltura**: la cámara sigue a la nave, no sale del mapa y el fondo se mueve con parallax.
-- Controles arcade: la nave va directo hacia donde apretás y la nariz sigue al mouse con puntería suave.
+- Controles arcade: la nave va directo hacia donde apretás; el tiro sale **exacto hacia la mira** del mouse (cursor oculto, mira neón).
 - 3 tipos de enemigo con IA de máquinas de estados: **básico** (zigzag y ametralla), **élite** (orbita, esquiva balas, ráfagas) y **jefe** (3 fases, embestida, invoca básicos). Todos apuntan con anticipación.
 - 3 naves que evolucionan por puntaje, cada una con más velocidad, cadencia y casco, y 3 armas (láser, doble, plasma) más un **misil teledirigido**.
-- Pickups (casco, combustible, escudo, arma), **combo x2/x3/x4**, dash, combustible, escudo que se recarga.
+- **4 armas elegibles** con 1-4, Q o la rueda: cañón, **rayo láser** (250 pts), **orbe** perforante (600 pts) y **multibala** en abanico (1200 pts).
+- Pickups (casco, combustible, escudo, arma), **combo x2/x3/x4**, **nitro**, combustible, escudo que se recarga.
 - Sensación de juego: sacudón de cámara, destello al golpear, retroceso, invulnerabilidad corta al perder una vida.
 - Pantallas de menú, pausa (también automática si la ventana pierde el foco), confirmación de salida, game over y **victoria**.
 - Partida guardada (`partida_guardada.txt`) y récord (`record.txt`) en archivos de texto.
 - HUD neón con minimapa/radar, marcos 9-slice del Kenney UI Pack, fuentes Orbitron y Share Tech Mono.
 - Música por sector y efectos de sonido (todo CC0).
-- 75 tests automáticos con Tau, incluyendo pruebas de estrés y sesiones largas simuladas.
+- 99 tests automáticos con Tau, incluyendo pruebas de estrés y sesiones largas simuladas.
 
 ![Victoria](docs/capturas/victoria.png)
 
@@ -38,12 +40,15 @@ Pilotás una nave por tres sectores del espacio, sobre fondos reales de la NASA.
 |---|---|
 | Mover | `W` `A` `S` `D` o flechas |
 | Apuntar | Mouse (sin mouse, la nariz mira hacia donde te movés) |
-| Disparar | Clic izquierdo o `Espacio` |
-| Dash (impulso corto, gasta combustible) | `Shift` |
+| Disparar | Clic izquierdo o `Espacio` (mantener = ráfaga) |
+| Nitro (1,8 s de velocidad x2,2; gasta combustible; recarga 3,5 s) | `Shift` |
+| Elegir arma (cañón / rayo / orbe / multibala) | `1` `2` `3` `4` · `Q` o rueda del mouse: la siguiente desbloqueada |
 | Misil teledirigido (solo Nave 3) | Clic derecho o `E` |
 | Pausa | `P` (también se pausa sola si la ventana pierde el foco; no se despausa sola) |
 | Salir | `Esc` → confirmar con `Enter` o `S` (guarda la partida) / cancelar con `N` o `Esc` |
-| Menú | `Enter` jugar · `C` continuar la partida guardada · `Esc` cerrar |
+| Bienvenida | `Enter` ver los controles · `Esc` ir directo al menú |
+| Controles | `Enter` / `Esc` / `T` volver al menú |
+| Menú | `Enter` jugar · `C` continuar la partida guardada · `T` controles · `Esc` cerrar |
 | Game over / victoria | `R` o `Enter` jugar de nuevo · `Esc` volver al menú |
 
 ## Cómo compilar en Windows
@@ -77,11 +82,11 @@ orbit_fall/
 │   │   ├── Partida.*       guardar/cargar y récord como texto
 │   │   └── Constantes.h  Tipos.h  Geometria.h
 │   ├── view/               VISTA (única que usa SFML)
-│   │   ├── Vista.*  Background.*  Estrellas.*  Animaciones.*
+│   │   ├── Vista.*  Background.*  Estrellas.*  Animaciones.*  PantallaBienvenida.*
 │   │   └── AudioManager.*  Rutas.h
 │   └── controller/         CONTROLADOR
 │       └── Game.*  Entrada.h
-├── test/                   tests de Tau (test_modelo.cpp, test_limites.cpp)
+├── test/                   tests de Tau (test_modelo.cpp, test_limites.cpp, test_ronda3.cpp)
 ├── tau/                    framework Tau (solo headers)
 ├── assets/                 naves, enemigos, balas, ui, fonts, audio, backgrounds
 ├── docs/                   DISENO.md, GUIA_CODIGO.md, documento descriptivo, diagramas/, capturas/
@@ -106,7 +111,7 @@ Más diagramas (clases, bucle por cuadro, estados del juego, IA de enemigos) y u
 
 ## Tests
 
-Los tests usan [Tau](https://github.com/jasmcaus/tau) y prueban solo el Modelo, sin ventana. Son **75 tests** (51 en `test/test_modelo.cpp` y 24 en `test/test_limites.cpp`) y corren en unos 2 segundos.
+Los tests usan [Tau](https://github.com/jasmcaus/tau) y prueban solo el Modelo, sin ventana. Son **99 tests** (51 en `test/test_modelo.cpp`, 24 en `test/test_limites.cpp` y 24 en `test/test_ronda3.cpp`: avance de sector, salto, armas, puntería y nitro) y corren en unos 2 segundos.
 
 **Cómo correrlos**
 
@@ -123,7 +128,7 @@ g++ -std=c++17 -isystem . -Isrc/model test/*.cpp src/model/*.cpp -lbox2d -o test
 - Dificultad por sector, evolución de naves, misil, pickups, combo y victoria con bono por vidas.
 - IA: puntería con anticipación, estados del básico, esquive del élite, fases del jefe, separación.
 - **Estrés**: 200 enemigos y lluvia de balas sin NaN ni cuelgues; topes de entidades.
-- **Entradas extremas**: `dt` en 0, negativo, NaN, infinito o gigante; todas las teclas a la vez; spam de dash.
+- **Entradas extremas**: `dt` en 0, negativo, NaN, infinito o gigante; todas las teclas a la vez; spam de nitro.
 - **Bordes**: puntaje que no desborda, esquinas del mapa, vidas en 0, game over y reinicio.
 - **Sesiones largas**: un bot juega 12 minutos simulados y, con la misma semilla, la partida es idéntica.
 - **Archivos**: partida guardada vacía, rota o con valores absurdos; récord roto.

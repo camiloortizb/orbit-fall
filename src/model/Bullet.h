@@ -11,6 +11,7 @@ class Bullet : public Entidad
         bool delJugador;
         int tipoEnemigo;     // para las balas enemigas: qué enemigo la tiró (la Vista elige el dibujo)
         double tiempoRestante;
+        int golpesRestantes;          // el orbe atraviesa varios enemigos; las demás se apagan al primer golpe
         bool tieneObjetivo = false;   // solo el misil: hacia dónde persigue este cuadro
         b2Vec2 objetivo{0.0f, 0.0f};
 
@@ -28,6 +29,14 @@ class Bullet : public Entidad
         void setObjetivo(double x, double y);   // el Modelo le pasa el enemigo más cercano (solo misiles)
         void sinObjetivo();
         bool esMisil() const;
+        bool esPerforante() const;     // el orbe: no se destruye al primer golpe
+        // Anota un golpe a un enemigo. Devuelve true si con esto la bala se apagó (y la marca destruida).
+        bool registrarGolpe();
+
+        // Lo que cambia con cada tipo (velocidad, radio y vida). Funciones puras: las usan los tests.
+        static double velocidadDe(TipoBala tipo, bool delJugador);
+        static double radioDe(TipoBala tipo, bool delJugador);
+        static double vidaDe(TipoBala tipo, bool delJugador);
 
         TipoBala getTipo() const;
         bool esDelJugador() const;
